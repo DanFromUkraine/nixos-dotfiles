@@ -45,6 +45,7 @@
       action = "<cmd>bnext<CR>";
       options.desc = "Next buffer";
     }
+
     {
       mode = "n";
       key = "]d";
@@ -55,17 +56,22 @@
       key = "[d";
       action = "<cmd>lua vim.diagnostic.jump({count=-1,float=true})<CR>";
     }
+
+    # GIT SIGNS
     {
       mode = "n";
-      key = "]h";
+      key = "]c";
       action = "<cmd>lua require('gitsigns').nav_hunk('next')<CR>";
+      options.desc = "Next git hunk";
     }
     {
       mode = "n";
-      key = "[h";
+      key = "[c";
       action = "<cmd>lua require('gitsigns').nav_hunk('prev')<CR>";
+      options.desc = "Previous git hunk";
     }
-    # codecompanion
+
+    # CODE COMPANION
     {
       mode = [
         "n"
@@ -112,10 +118,10 @@
       options.desc = "CodeCompanion: add selection to chat";
     }
     {
-      mode = "n";
-      key = "<Space>cf";
-      action = "<cmd>CCFetch<CR>";
-      options.desc = "CodeCompanion: fetch URL/file via markitdown";
+      mode = "v";
+      key = "<Space>cx";
+      action = ":'<,'>CodeCompanion /complete<CR>";
+      options.desc = "CodeCompanion: complete function";
     }
     {
       mode = "n";
@@ -156,6 +162,10 @@
     nvim-surround.enable = true;
     mini-bracketed.enable = true;
     gitsigns.enable = true;
+    vim-matchup.enable = true;
+    illuminate.enable = true;
+    multicursor.enable = true;
+    which-key.enable = true;
     codecompanion = {
       enable = true;
       settings = {
@@ -165,6 +175,7 @@
         };
       };
     };
+
     render-markdown = {
       enable = true;
       settings.file_types = [
@@ -186,6 +197,13 @@
     lsp = {
       enable = true;
       servers = {
+        html.enable = true;
+        cssls.enable = true;
+        jsonls.enable = true;
+        tailwindcss.enable = true;
+        emmet_language_server.enable = true;
+        eslint.enable = true;
+        basedpyright.enable = true;
         arduino_language_server = {
           enable = true;
 
@@ -212,6 +230,10 @@
           enable = true;
           settings.formatting.command = [ "nixfmt" ];
         };
+
+        vtsls = {
+          enable = true;
+        };
       };
     };
   };
@@ -227,6 +249,7 @@
         hash = "sha256-JKKwi7tFIfF1UbD1F75zcurO6cmZPvxAT9i2nP5rQHo=";
       };
     })
+    pkgs.vimPlugins.legendary-nvim
   ];
 
   extraConfigLua = ''

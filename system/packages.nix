@@ -53,6 +53,8 @@ let
     jetbrains.clion
     jetbrains.webstorm
     jetbrains.pycharm
+    gcc
+    inputs.pwndbg.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 
   systemTools = with pkgs; [
@@ -70,6 +72,7 @@ let
     imagemagick
     hide-me
     scx-loader
+    fzf
   ];
 in
 {

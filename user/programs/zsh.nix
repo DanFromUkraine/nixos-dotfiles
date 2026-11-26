@@ -19,6 +19,7 @@
       "git"
       "sudo"
       "docker"
+      "fzf"
     ];
   };
 }

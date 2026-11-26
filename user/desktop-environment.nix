@@ -132,7 +132,7 @@
           "panel-toggle"
           "raycursive/niri-displays:panel"
         ];
-        "Mod+Shift+L".spawn = [
+        "Mod+Shift+W".spawn = [
           "noctalia"
           "msg"
           "session"
