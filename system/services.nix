@@ -93,7 +93,12 @@ let
   };
 in
 {
-  udev.packages = [ pkgs.brightnessctl ];
+  udev = {
+    extraRules = ''
+      KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="19f5", ATTRS{idProduct}=="1028", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+    '';
+    packages = [ pkgs.brightnessctl ];
+  };
 
   pipewire = {
     enable = true;

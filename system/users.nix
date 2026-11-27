@@ -12,6 +12,7 @@
       "docker"
       "libvirtd"
       "wireshark"
+      "plugdev"
     ];
     shell = pkgs.zsh;
   };

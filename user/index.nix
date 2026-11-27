@@ -7,7 +7,6 @@
 
 let
   flakes = [
-    inputs.nixvim.homeModules.nixvim
     inputs.noctalia.homeModules.default
   ];
 in
@@ -16,6 +15,7 @@ in
     ./desktop-environment.nix
     ./programs/vscode.nix
     ./programs/opencode.nix
+    ./programs/nvim/index.nix
   ]
   ++ flakes;
 
@@ -25,10 +25,11 @@ in
     username = "linkava";
     homeDirectory = "/home/linkava";
     stateVersion = "25.11";
+
+    sessionVariables.OPENCODE_API_KEY = "$(cat ~/nixos-config/secrets/apis/engy)";
   };
 
   programs = {
-    nixvim = import ./programs/nvim.nix { inherit config pkgs inputs; };
     ssh = import ./programs/ssh.nix;
     zsh = import ./programs/zsh.nix;
 
