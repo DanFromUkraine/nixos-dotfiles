@@ -12,8 +12,10 @@
     ./packages.nix
     inputs.noctalia.nixosModules.default
     inputs.hide-me.nixosModules.default
+    inputs.iets.nixosModules.default
   ];
   system.stateVersion = "25.11";
+  iets.classic.enable = true;
 
   users.users = import ./users.nix { inherit pkgs; };
   boot = import ./boot.nix { inherit pkgs; };
@@ -23,14 +25,17 @@
   time.timeZone = "Europe/Amsterdam";
   i18n.defaultLocale = "en_US.UTF-8";
 
-
-  fonts.packages = with pkgs; [ nerd-fonts.caskaydia-cove ];
+  fonts.packages = with pkgs; [ nerd-fonts.victor-mono ];
   nixpkgs.overlays = [ inputs.hide-me.overlays.default ];
 
   nix.settings = {
-    extra-substituters = [ "https://noctalia.cachix.org" ];
+    extra-substituters = [
+      "https://noctalia.cachix.org"
+      "https://cache.numtide.com"
+    ];
     extra-trusted-public-keys = [
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
+      "niks3.numtide.com-1:DTxw8ZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
     ];
     experimental-features = [
       "nix-command"

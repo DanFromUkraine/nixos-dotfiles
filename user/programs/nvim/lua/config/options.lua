@@ -1,4 +1,3 @@
--- Editor options. `vim.opt.number = true` is `:set number`.
 
 local opt = vim.opt
 
@@ -7,8 +6,8 @@ opt.relativenumber = true
 opt.wrap = true
 opt.linebreak = true
 opt.breakindent = true
-opt.tabstop = 2
+opt.tabstop = 4
 opt.expandtab = true
-opt.shiftwidth = 2
+opt.shiftwidth = 4
 
 opt.termguicolors = true

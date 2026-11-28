@@ -21,6 +21,7 @@ let
     sqlite
     ripgrep
     markitdown
+    victor-mono
   ];
 
   programmingTools = with pkgs; [
@@ -50,9 +51,6 @@ let
     bat
     jq
     nix-prefetch-git
-    jetbrains.clion
-    jetbrains.webstorm
-    jetbrains.pycharm
     gcc
     inputs.pwndbg.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];

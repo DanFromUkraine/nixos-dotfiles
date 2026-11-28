@@ -1,43 +1,16 @@
--- Runs every plugin's setup in a fixed order.
---
--- Nix only puts plugins on runtimepath; nothing calls `.setup()` for us.
--- Order matters: the colorscheme must be applied before other UI plugins.
-
-local function setup(module, opts)
-  local ok, plugin = pcall(require, module)
-  if not ok then
-    vim.notify(("plugin %q failed to load: %s"):format(module, plugin), vim.log.levels.ERROR)
-    return
-  end
-  if opts ~= false and type(plugin.setup) == "function" then
-    local setup_ok, err = pcall(plugin.setup, opts or {})
-    if not setup_ok then
-      vim.notify(("plugin %q setup failed: %s"):format(module, err), vim.log.levels.ERROR)
-    end
-  end
-end
-
--- Colorscheme first, so everything drawn afterwards uses it.
-setup("catppuccin")
+require("catppuccin").setup()
 vim.cmd.colorscheme("catppuccin")
 
-setup("which-key")
-setup("telescope")
-setup("render-markdown", { file_types = { "markdown", "codecompanion" } })
-setup("nvim-surround")
-setup("neo-tree", { filesystem = { use_libuv_file_watcher = true } })
-setup("multicursor-nvim")
-setup("mini.bracketed")
-setup("gitsigns")
--- Engy speaks the OpenAI chat completions API, so talk to it directly.
--- `$ENGY_API_KEY` is set in user/index.nix. The default model is pinned;
--- the `/models` endpoint only fills the model picker.
---
--- Custom adapters must live under `adapters.http` in CodeCompanion v20.
--- A bare `adapters.engy` key is silently ignored, so resolving "engy" falls
--- back to the base `openai_compatible` adapter and its default
--- http://localhost:11434 URL.
-setup("codecompanion", {
+require("which-key").setup()
+require("telescope").setup()
+require("render-markdown").setup({ file_types = { "markdown", "codecompanion" } })
+require("nvim-surround").setup()
+require("neo-tree").setup({ filesystem = { use_libuv_file_watcher = true } })
+require("multicursor-nvim").setup()
+require("mini.bracketed").setup()
+require("gitsigns").setup()
+
+require("codecompanion").setup({
   interactions = {
     chat = { adapter = "engy" },
     inline = { adapter = "engy" },
@@ -66,31 +39,32 @@ setup("codecompanion", {
                 return models
               end,
             },
-reasoning_effort = {
-    order = 2,
-    mapping = "parameters",
-    type = "string",
-    optional = true,
-    default = "high", -- або nil, щоб не надсилати і лишити дефолт Engy
-    desc = "Engy reasoning effort. none/minimal disable thinking.",
-    choices = { "none", "low", "high", "xhigh", "max" },
-  },
+            reasoning_effort = {
+              order = 2,
+              mapping = "parameters",
+              type = "string",
+              optional = true,
+              default = "high", -- або nil, щоб не надсилати і лишити дефолт Engy
+              desc = "Engy reasoning effort. none/minimal disable thinking.",
+              choices = { "none", "low", "high", "xhigh", "max" },
+            },
           },
         })
       end,
     },
   },
 })
-setup("bufferline")
-setup("blink-cmp")
-setup("auto-reload")
 
-setup("mini.basics", {
+require("bufferline").setup()
+require("blink-cmp").setup()
+require("auto-reload").setup()
+
+require("mini.basics").setup({
   mappings = { windows = true, move_with_alt = true },
   options = { extra_ui = true },
 })
 
-setup("lualine", {
+require("lualine").setup({
   sections = {
     lualine_x = {
       { "%S", icon = "󰘳", padding = 1 },
@@ -101,7 +75,6 @@ setup("lualine", {
   },
 })
 
--- Plugins without a setup() function of their own.
 require("illuminate").configure({})
 
 -- Treesitter highlighting for every buffer that has a parser.

@@ -2,3 +2,4 @@ secrets/*
 !secrets/*.yaml
 _learning
 submodules
+user/fonts/

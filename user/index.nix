@@ -4,22 +4,18 @@
   config,
   ...
 }:
-
-let
-  flakes = [
-    inputs.noctalia.homeModules.default
-  ];
-in
 {
   imports = [
     ./desktop-environment.nix
     ./programs/vscode.nix
     ./programs/opencode.nix
     ./programs/nvim/index.nix
-  ]
-  ++ flakes;
+    inputs.noctalia.homeModules.default
+  ];
 
   xdg.configFile."niri/config.kdl".force = true;
+
+  fonts.fontconfig.enable = true;
 
   home = {
     username = "linkava";
@@ -63,10 +59,11 @@ in
     ghostty = {
       enable = true;
       settings = {
-        font-family = "CaskaydiaCove Nerd Font Mono";
+        font-family = "VictorMono Nerd Font Mono";
         font-style = "Regular";
-        font-style-italic = "Italic";
-        font-size = 16;
+
+        font-size = 14;
+
         theme = "dark:Catppuccin Frappe,light:Catppuccin Latte";
         cursor-style = "bar";
         keybind = [
