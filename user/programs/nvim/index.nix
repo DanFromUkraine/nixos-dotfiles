@@ -7,11 +7,6 @@
     enable = true;
     defaultEditor = true;
 
-    # home-manager writes its own $XDG_CONFIG_HOME/nvim/init.lua whenever
-    # initLua is non-empty. It is never empty here: the wrapper always adds a
-    # `package.path` block for plugin Lua deps (blink-cmp, plenary, ...).
-    # sideloadInitLua keeps that generated content, but loads it through the
-    # wrapper instead of writing the file, so our home.file symlink wins.
     sideloadInitLua = true;
 
     withNodeJs = false;
@@ -54,8 +49,6 @@
       })
     ];
 
-    # arduino-language-server invokes arduino-cli and clangd itself, so they
-    # must be visible on PATH, not only in this list.
     extraWrapperArgs = [
       "--prefix"
       "PATH"
@@ -83,6 +76,7 @@
 
       git
       markitdown
+      emmylua-ls
     ];
   };
 

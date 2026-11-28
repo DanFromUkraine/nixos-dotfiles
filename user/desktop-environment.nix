@@ -138,6 +138,11 @@
           "session"
           "lock"
         ];
+        "Alt+M".spawn = [
+          "voxtype"
+          "record"
+          "toggle"
+        ];
       };
       input.keyboard.xkb = {
         layout = "us,ua";

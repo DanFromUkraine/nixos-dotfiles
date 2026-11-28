@@ -24,6 +24,24 @@
 
     sessionVariables = {
       ENGY_API_KEY = "$(cat ~/nixos-config/secrets/apis/engy)";
+      VOXTYPE_WHISPER_API_KEY = "$(cat ~/nixos-config/secrets/apis/whisper)";
+    };
+  };
+
+  services = {
+    voxtype = {
+      enable = true;
+
+      settings = {
+        engine = "whisper";
+        whisper = {
+          mode = "remote";
+          remote_endpoint = "https://api.groq.com/openai";
+          remote_model = "whisper-large-v3-turbo";
+          language = ["en" "uk"];
+          remote_timeout_secs = 60;
+        };
+      };
     };
   };
 
