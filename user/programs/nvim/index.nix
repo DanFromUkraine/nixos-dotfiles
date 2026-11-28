@@ -39,8 +39,8 @@
       multicursor-nvim
       gitsigns-nvim
       codecompanion-nvim
-      legendary-nvim
       nvim-treesitter.withAllGrammars
+      nvim-lspconfig
       (pkgs.vimUtils.buildVimPlugin {
         pname = "auto-reload";
         version = "1.0";

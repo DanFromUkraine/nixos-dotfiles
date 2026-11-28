@@ -2,9 +2,6 @@
   config,
   ...
 }:
-let
-  engyKey = "${config.home.homeDirectory}/nixos-config/secrets/apis/engy";
-in
 {
   programs.opencode = {
     enable = true;
@@ -56,7 +53,7 @@ in
         package = "@opencode/ai/providers/openai-compatible";
         settings = {
           baseURL = "https://api.engy.ai/v1";
-          apiKey = "{file:${engyKey}}";
+          apiKey = "ENGY_API_KEY";
         };
         models = {
           "deepseek-v4.1-flash" = {

@@ -23,6 +23,8 @@
   time.timeZone = "Europe/Amsterdam";
   i18n.defaultLocale = "en_US.UTF-8";
 
+
+  fonts.packages = with pkgs; [ nerd-fonts.caskaydia-cove ];
   nixpkgs.overlays = [ inputs.hide-me.overlays.default ];
 
   nix.settings = {

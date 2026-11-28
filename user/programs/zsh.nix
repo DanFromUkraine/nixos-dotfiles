@@ -12,6 +12,7 @@
     gcc32 = "gcc -m32 -g -O0 -fno-stack-protector -z execstack -no-pie";
   };
 
+
   oh-my-zsh = {
     enable = true;
     theme = "robbyrussell";

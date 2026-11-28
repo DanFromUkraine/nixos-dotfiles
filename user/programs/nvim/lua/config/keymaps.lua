@@ -1,3 +1,4 @@
+-- hello
 -- Global keymaps.
 --
 -- vim.keymap.set(mode, keys, action, opts):
@@ -9,19 +10,27 @@
 
 local map = vim.keymap.set
 
-local function call_builtin(mod, field)
-  return function()
-    local fn = vim[mod] and vim[mod][field]
-    if fn then
-      return fn()
-    end
-    vim.notify(("vim.%s.%s is unavailable in this Neovim version"):format(mod, field), vim.log.levels.WARN)
+-- LSP
+local function format_buffer()
+  local clients = vim.tbl_filter(function(client)
+    return client:supports_method("textDocument/formatting")
+  end, vim.lsp.get_clients({ bufnr = 0 }))
+
+  if #clients == 0 then
+    vim.notify("No LSP client with formatting support", vim.log.levels.WARN)
+    return
   end
+
+  vim.lsp.buf.format({
+    async = true,
+    filter = function(client)
+      return client:supports_method("textDocument/formatting")
+    end,
+  })
 end
 
--- LSP
-map("n", "<leader>f", call_builtin("lsp", "buf.format"), { desc = "Format buffer" })
-map("n", "<leader>d", call_builtin("diagnostic", "open_float"), { desc = "Line diagnostics" })
+map("n", "<leader>f", format_buffer, { desc = "Format buffer" })
+map("n", "<leader>d", function() vim.diagnostic.open_float() end, { desc = "Line diagnostics" })
 
 -- Buffers
 map("n", "<C-j>", "<cmd>bprevious<CR>", { desc = "Previous buffer" })
@@ -51,21 +60,13 @@ map("n", "[c", function() require("gitsigns").nav_hunk("prev") end, { desc = "Pr
 map({ "n", "v" }, "<leader>cc", "<cmd>CodeCompanionChat Toggle<CR>", { desc = "CodeCompanion: toggle chat" })
 map("n", "<leader>cn", "<cmd>CodeCompanionChat<CR>", { desc = "CodeCompanion: new chat" })
 map({ "n", "v" }, "<leader>cA", "<cmd>CodeCompanionActions<CR>", { desc = "CodeCompanion: actions palette" })
-map({ "n", "v" }, "<leader>ci", "<cmd>CodeCompanion<CR>", { desc = "CodeCompanion: inline prompt" })
 
--- Visual mode: do not prefix `:'<,'>`, Neovim adds the range itself.
+-- Visual mode mappings use `:` (not <cmd>) so Neovim adds the `'<,'>` range.
+map("n", "<leader>ci", "<cmd>CodeCompanion<CR>", { desc = "CodeCompanion: inline prompt" })
+map("v", "<leader>ci", ":CodeCompanion<CR>", { desc = "CodeCompanion: inline prompt on selection" })
 map("v", "<leader>cs", ":CodeCompanion<CR>", { desc = "CodeCompanion: inline prompt on selection" })
 map("v", "<leader>c+", ":CodeCompanionChat Add<CR>", { desc = "CodeCompanion: add selection to chat" })
 map("v", "<leader>cx", ":CodeCompanion /complete<CR>", { desc = "CodeCompanion: complete function" })
 
--- `result` is the flake build output symlink: tracked and ignored, so code
--- review tries to read the nix store directory it points at as a text file.
--- `derivations` and `submodules` are ignored directories that code review
--- would otherwise offer to read as files too.
-map(
-  "n",
-  "<leader>cr",
-  "<cmd>CodeCompanionCodeReview override auto_accept={ 'result', 'derivations', 'submodules/**' }<CR>",
-  { desc = "CodeCompanion: code review" }
-)
+map("n", "<leader>cr", "<cmd>CodeCompanionCodeReview<CR>", { desc = "CodeCompanion: code review" })
 map("n", "<leader>cm", "<cmd>checkhealth codecompanion<CR>", { desc = "CodeCompanion: health check" })

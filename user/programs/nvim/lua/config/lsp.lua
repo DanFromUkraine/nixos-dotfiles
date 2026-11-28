@@ -1,5 +1,9 @@
 -- LSP setup for Neovim 0.11+ (vim.lsp.config / vim.lsp.enable).
--- Server binaries come from programs.neovim.extraPackages in index.nix.
+-- Server definitions come from nvim-lspconfig (its runtime `lsp/*.lua` files);
+-- server binaries come from programs.neovim.extraPackages in index.nix.
+--
+-- blink.cmp registers its LSP capabilities for every server via
+-- vim.lsp.config("*"), so there is no need to copy them per server here.
 
 local enable = {
   "arduino_language_server",
@@ -15,15 +19,9 @@ local enable = {
   "vtsls",
 }
 
-local function with_defaults(cfg)
-  local base = { capabilities = require("blink-cmp").get_lsp_capabilities() }
-  if cfg == nil then
-    return base
-  end
-  return vim.tbl_extend("keep", cfg, base)
-end
-
-vim.lsp.config("arduino_language_server", with_defaults({
+-- nvim-lspconfig already sets filetypes = { "arduino" } and a root_dir that
+-- looks for *.ino, so this server no longer starts in every buffer.
+vim.lsp.config("arduino_language_server", {
   cmd = {
     "arduino-language-server",
     "-cli",
@@ -33,21 +31,28 @@ vim.lsp.config("arduino_language_server", with_defaults({
     "-fqbn",
     "arduino:renesas_uno:unor4wifi",
   },
-  capabilities = {
-    textDocument = { semanticTokens = vim.NIL },
-    workspace = { semanticTokens = vim.NIL },
-  },
-}))
+})
 
-vim.lsp.config("nixd", with_defaults({
+-- Use the git flake rather than the plain path: a path flake copies the whole
+-- directory (including ignored submodules and secrets) into the Nix store and
+-- can fail on root-owned files in submodules/.
+local flake = "git+file:///home/linkava/nixos-config"
+
+vim.lsp.config("nixd", {
+  cmd = { "nixd" },
+  filetypes = { "nix" },
+  root_markers = { "flake.nix", ".git" },
   settings = {
-    nixd = { formatting = { command = { "nixfmt" } } },
+    nixd = {
+      formatting = { command = { "nixfmt" } },
+      nixpkgs = { expr = '(builtins.getFlake "' .. flake .. '").inputs.nixpkgs.legacyPackages.x86_64-linux' },
+      options = {
+        nixos = { expr = '(builtins.getFlake "' .. flake .. '").nixosConfigurations.linkava.options' },
+        -- No homeConfigurations output exists in this flake. Add one to
+        -- flake.nix first if Home Manager option completion is needed.
+      },
+    },
   },
-}))
+})
 
-for _, name in ipairs(enable) do
-  if name ~= "arduino_language_server" and name ~= "nixd" then
-    vim.lsp.config(name, with_defaults({}))
-  end
-  vim.lsp.enable(name)
-end
+vim.lsp.enable(enable)

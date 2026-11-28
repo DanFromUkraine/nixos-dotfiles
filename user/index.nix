@@ -26,7 +26,9 @@ in
     homeDirectory = "/home/linkava";
     stateVersion = "25.11";
 
-    sessionVariables.OPENCODE_API_KEY = "$(cat ~/nixos-config/secrets/apis/engy)";
+    sessionVariables = {
+      ENGY_API_KEY = "$(cat ~/nixos-config/secrets/apis/engy)";
+    };
   };
 
   programs = {
@@ -61,6 +63,10 @@ in
     ghostty = {
       enable = true;
       settings = {
+        font-family = "CaskaydiaCove Nerd Font Mono";
+        font-style = "Regular";
+        font-style-italic = "Italic";
+        font-size = 16;
         theme = "dark:Catppuccin Frappe,light:Catppuccin Latte";
         cursor-style = "bar";
         keybind = [
