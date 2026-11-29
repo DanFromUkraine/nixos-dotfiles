@@ -38,7 +38,7 @@
           mode = "remote";
           remote_endpoint = "https://api.groq.com/openai";
           remote_model = "whisper-large-v3-turbo";
-          language = ["en" "uk"];
+          language = "uk";
           remote_timeout_secs = 60;
         };
       };

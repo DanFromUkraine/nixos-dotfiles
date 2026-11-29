@@ -1,97 +1,4 @@
-{ powerProfile, pkgs }:
-let
-  searxWebEngines = [
-    "bing"
-    "yahoo"
-    "mwmbl"
-    "wiby"
-  ];
-
-  searxSiteEngines = [
-    "gitlab"
-    "codeberg"
-    "gitea.com"
-    "bitbucket"
-    "sourcehut"
-    "huggingface"
-    "huggingface datasets"
-    "huggingface spaces"
-    "mdn"
-    "microsoft learn"
-    "nixos wiki"
-    "free software directory"
-    "mankier"
-    "docker hub"
-    "anaconda"
-    "npm"
-    "pypi"
-    "crates.io"
-    "hex"
-    "lib.rs"
-    "pkg.go.dev"
-    "packagist"
-    "rubygems"
-    "metacpan"
-    "pub.dev"
-    "hoogle"
-    "alpine linux packages"
-    "cachy os packages"
-    "voidlinux"
-    "apk mirror"
-    "fdroid"
-    "apple app store"
-    "google play apps"
-    "arch linux wiki"
-    "gentoo"
-    "national vulnerability database"
-    "hackernews"
-    "lobste.rs"
-    "habrahabr"
-    "stackoverflow"
-    "askubuntu"
-    "superuser"
-    "discuss.python"
-    "caddy.community"
-    "pi-hole.community"
-    "minecraft wiki"
-    "arxiv"
-    "crossref"
-    "openalex"
-    "semantic scholar"
-    "google scholar"
-    "openairepublications"
-    "openairedatasets"
-    "pdbe"
-    "wikipedia"
-    "wikidata"
-    "wikinews"
-    "wiktionary"
-  ];
-
-  searxWikiEngines = [
-    "wikibooks"
-    "wikiquote"
-    "wikisource"
-    "wikispecies"
-    "wikiversity"
-    "wikivoyage"
-  ];
-
-  searxDisabledEngines = [
-    "pubmed"
-    "europepmc"
-  ];
-
-  searxEngineEntry = disabled: name: {
-    inherit name disabled;
-  };
-
-  searxWikiEngineEntry = name: {
-    inherit name;
-    disabled = false;
-    categories = [ "wikimedia" ];
-  };
-in
+{ pkgs }:
 {
   udev = {
     extraRules = ''
@@ -163,15 +70,40 @@ in
         autocomplete = "";
       };
       preferences.lock = [ "autocomplete" ];
-      engines =
-        map (searxEngineEntry false) (searxWebEngines ++ searxSiteEngines)
-        ++ map searxWikiEngineEntry searxWikiEngines
-        ++ map (searxEngineEntry true) searxDisabledEngines;
+      engines = [
+        {
+          name = "brave";
+          engine = "brave";
+          brave_category = "search";
+          categories = [ "general" ];
+          shortcut = "brave";
+          paging = true;
+          time_range_support = true;
+          disabled = false;
+        }
+        {
+          name = "mojeek";
+          engine = "mojeek";
+          categories = [ "general" ];
+          shortcut = "mojeek";
+          paging = true;
+          time_range_support = true;
+          disabled = false;
+        }
+        {
+          name = "marginalia";
+          engine = "marginalia";
+          categories = [ "general" ];
+          shortcut = "marginalia";
+          api_key = "public";
+          disabled = false;
+        }
+      ];
       outgoing = {
-        proxies."all://" = [ "$SEARX_PROXY" ];
-        request_timeout = 15.0;
-        max_request_timeout = 30.0;
-        extra_proxy_timeout = 12;
+        proxies."all://" = "$SEARX_PROXY";
+        request_timeout = 3.5;
+        max_request_timeout = 5.0;
+        extra_proxy_timeout = 1;
       };
     };
   };

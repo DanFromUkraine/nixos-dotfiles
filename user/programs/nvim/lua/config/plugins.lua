@@ -11,48 +11,10 @@ require("mini.bracketed").setup()
 require("gitsigns").setup()
 
 require("codecompanion").setup({
-  interactions = {
-    chat = { adapter = "engy" },
-    inline = { adapter = "engy" },
-  },
-  adapters = {
-    http = {
-      engy = function()
-        return require("codecompanion.adapters").extend("openai_compatible", {
-          name = "engy",
-          formatted_name = "Engy",
-          env = {
-            url = "https://api.engy.ai/v1",
-            chat_url = "/chat/completions",
-            models_endpoint = "/models",
-            api_key = "ENGY_API_KEY",
-          },
-          schema = {
-            model = {
-              default = "deepseek-v4.1-flash",
-              choices = function(self)
-                local openai_compatible = require("codecompanion.adapters.http.openai_compatible")
-                local models = openai_compatible.schema.model.choices(self) or {}
-                if vim.tbl_isempty(models) then
-                  return { "deepseek-v4.1-flash" }
-                end
-                return models
-              end,
-            },
-            reasoning_effort = {
-              order = 2,
-              mapping = "parameters",
-              type = "string",
-              optional = true,
-              default = "high", -- або nil, щоб не надсилати і лишити дефолт Engy
-              desc = "Engy reasoning effort. none/minimal disable thinking.",
-              choices = { "none", "low", "high", "xhigh", "max" },
-            },
-          },
-        })
-      end,
-    },
-  },
+    interactions = {
+        chat = { adapter = "opencode" },
+        inline = { adapter = "opencode" }
+    }
 })
 
 require("bufferline").setup()
@@ -60,29 +22,46 @@ require("blink-cmp").setup()
 require("auto-reload").setup()
 
 require("mini.basics").setup({
-  mappings = { windows = true, move_with_alt = true },
-  options = { extra_ui = true },
+    mappings = { windows = true, move_with_alt = true },
+    options = { extra_ui = true }
 })
 
 require("lualine").setup({
-  sections = {
-    lualine_x = {
-      { "%S", icon = "󰘳", padding = 1 },
-      "encoding",
-      "fileformat",
-      "filetype",
-    },
-  },
+    sections = {
+        lualine_x = {
+            { "%S", icon = "󰘳", padding = 1 },
+            "encoding",
+            "fileformat",
+            "filetype"
+        }
+    }
 })
 
+vim.g.obsidian_default_keymap = false
+require("obsidian").setup({
+    legacy_commands = false,
+    daily_notes = {
+        enabled = true,
+        folder = "PLANNING/daily",
+        template = "PLANNING/template1.md",
+        default_tags = { "daily" },
+        date_format = "YYYY/MM/DD"
+    },
+    workspaces = {
+        {
+            name = "personal",
+            path = "~/Documents/main"
+        }
+    }
+})
 require("illuminate").configure({})
 
 -- Treesitter highlighting for every buffer that has a parser.
 vim.api.nvim_create_autocmd("FileType", {
-  group = vim.api.nvim_create_augroup("user_treesitter", { clear = true }),
-  callback = function()
-    pcall(vim.treesitter.start)
-  end,
+    group = vim.api.nvim_create_augroup("user_treesitter", { clear = true }),
+    callback = function ()
+        pcall(vim.treesitter.start)
+    end
 })
 
 -- `:Nt` is the short alias for `:Neotree`, available once neo-tree loaded.

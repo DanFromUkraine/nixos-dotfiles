@@ -11,6 +11,45 @@
 
       model = "engy/deepseek-v4.1-flash";
 
+      # Deep-research runs keep their artifacts outside the project worktree.
+      permissions = [
+        {
+          action = "external_directory";
+          resource = "/tmp/opencode";
+          effect = "allow";
+        }
+        {
+          action = "external_directory";
+          resource = "/tmp/opencode/deep-research";
+          effect = "allow";
+        }
+        {
+          action = "external_directory";
+          resource = "/tmp/opencode/deep-research/*";
+          effect = "allow";
+        }
+        {
+          action = "read";
+          resource = "/tmp/opencode/deep-research";
+          effect = "allow";
+        }
+        {
+          action = "read";
+          resource = "/tmp/opencode/deep-research/*";
+          effect = "allow";
+        }
+        {
+          action = "edit";
+          resource = "/tmp/opencode/deep-research";
+          effect = "allow";
+        }
+        {
+          action = "edit";
+          resource = "/tmp/opencode/deep-research/*";
+          effect = "allow";
+        }
+      ];
+
       agents.chat = {
         description = "ChatGPT-like chat: no local access, web only";
         mode = "primary";
@@ -29,7 +68,7 @@
             action = "*";
             resource = "*";
             effect = "deny";
-          } 
+          }
           {
             action = "webfetch";
             resource = "*";
@@ -101,10 +140,16 @@
     };
 
     commands = {
-      o = ./assets/orchestrationPromptTemplate.md;
-      f = ./assets/fastModePromptTemplate.md;
     };
   };
 
-  home.file."opencode/AGENTS.md".source = ./assets/baseAgentsInstructions.md;
+  xdg.configFile = {
+    "opencode/AGENTS.md".source = ./assets/baseAgentsInstructions.md;
+    "opencode/skills/quick-research/SKILL.md".source = ./assets/skills/research/index.md;
+    "opencode/skills/deep-research/SKILL.md".source = ./assets/skills/deep-research/SKILL.md;
+    "opencode/skills/deep-research/references/evidence-card.md".source = ./assets/skills/deep-research/references/evidence-card.md;
+    "opencode/skills/deep-research/references/report-template.md".source = ./assets/skills/deep-research/references/report-template.md;
+    "opencode/skills/deep-research/references/scout.md".source = ./assets/skills/deep-research/references/scout.md;
+    "opencode/skills/deep-research/references/verifier.md".source = ./assets/skills/deep-research/references/verifier.md;
+  };
 }

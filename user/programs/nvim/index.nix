@@ -36,6 +36,7 @@
       codecompanion-nvim
       nvim-treesitter.withAllGrammars
       nvim-lspconfig
+      obsidian-nvim
       (pkgs.vimUtils.buildVimPlugin {
         pname = "auto-reload";
         version = "1.0";
