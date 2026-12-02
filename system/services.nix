@@ -2,7 +2,7 @@
 {
   udev = {
     extraRules = ''
-      KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="19f5", ATTRS{idProduct}=="1028", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+      KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="19f5", MODE="0660", GROUP="hidraw"
     '';
     packages = [ pkgs.brightnessctl ];
   };
@@ -79,7 +79,7 @@
           shortcut = "brave";
           paging = true;
           time_range_support = true;
-          disabled = false;
+          disabled = true;
         }
         {
           name = "mojeek";

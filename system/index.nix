@@ -16,7 +16,12 @@
   system.stateVersion = "25.11";
   iets.classic.enable = true;
 
-  users.users = import ./users.nix { inherit pkgs; };
+  users = {
+    groups = {
+      hidraw = { };
+    };
+    users = import ./users.nix { inherit pkgs; };
+  };
   boot = import ./boot.nix { inherit pkgs; };
   services = import ./services.nix { inherit pkgs; };
   programs = import ./sys-programs.nix { inherit isGame pkgs; };

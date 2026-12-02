@@ -1,4 +1,5 @@
 { pkgs }: {
+  
   linkava = {
     isNormalUser = true;
     description = "Linkava";
@@ -12,7 +13,7 @@
       "docker"
       "libvirtd"
       "wireshark"
-      "plugdev"
+      "hidraw"
     ];
     shell = pkgs.zsh;
   };

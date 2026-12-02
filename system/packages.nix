@@ -53,6 +53,12 @@ let
     nix-prefetch-git
     gcc
     inputs.pwndbg.packages.${pkgs.stdenv.hostPlatform.system}.default
+    (pkgs.python3.withPackages (python-pkgs: [
+    ]))
+    umu-launcher
+    msitools
+    wineWow64Packages.stable
+    winetricks
   ];
 
   systemTools = with pkgs; [
