@@ -56,17 +56,11 @@ end, { desc = "Previous diagnostic" })
 map("n", "]c", function() require("gitsigns").nav_hunk("next") end, { desc = "Next git hunk" })
 map("n", "[c", function() require("gitsigns").nav_hunk("prev") end, { desc = "Previous git hunk" })
 
--- CodeCompanion
-map({ "n", "v" }, "<leader>cc", "<cmd>CodeCompanionChat Toggle<CR>", { desc = "CodeCompanion: toggle chat" })
-map("n", "<leader>cn", "<cmd>CodeCompanionChat<CR>", { desc = "CodeCompanion: new chat" })
-map({ "n", "v" }, "<leader>cA", "<cmd>CodeCompanionActions<CR>", { desc = "CodeCompanion: actions palette" })
+-- Telescope
+map("n", "<leader>tf", function() require("telescope.builtin").find_files() end, { desc = "Telescope: find files" })
+map("n", "<leader>tg", function() require("telescope.builtin").live_grep() end, { desc = "Telescope: live grep" })
+map("n", "<leader>tw", function() require("telescope.builtin").grep_string() end, { desc = "Telescope: grep word under cursor" })
+map("n", "<leader>tb", function() require("telescope.builtin").buffers() end, { desc = "Telescope: buffers" })
+map("n", "<leader>tr", function() require("telescope.builtin").resume() end, { desc = "Telescope: resume last picker" })
+map("n", "<leader>tt", function() require("telescope.builtin").builtin() end, { desc = "Telescope: pickers" })
 
--- Visual mode mappings use `:` (not <cmd>) so Neovim adds the `'<,'>` range.
-map("n", "<leader>ci", "<cmd>CodeCompanion<CR>", { desc = "CodeCompanion: inline prompt" })
-map("v", "<leader>ci", ":CodeCompanion<CR>", { desc = "CodeCompanion: inline prompt on selection" })
-map("v", "<leader>cs", ":CodeCompanion<CR>", { desc = "CodeCompanion: inline prompt on selection" })
-map("v", "<leader>c+", ":CodeCompanionChat Add<CR>", { desc = "CodeCompanion: add selection to chat" })
-map("v", "<leader>cx", ":CodeCompanion /complete<CR>", { desc = "CodeCompanion: complete function" })
-
-map("n", "<leader>cr", "<cmd>CodeCompanionCodeReview<CR>", { desc = "CodeCompanion: code review" })
-map("n", "<leader>cm", "<cmd>checkhealth codecompanion<CR>", { desc = "CodeCompanion: health check" })

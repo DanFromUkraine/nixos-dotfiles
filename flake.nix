@@ -7,6 +7,11 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    avante-nvim = {
+      url = "github:avante-corp/avante.nvim";
+      inputs.nixpkgs.follows = "avante-nixpkgs";
+    };
+    avante-nixpkgs.url = "github:NixOS/nixpkgs/0bb2eedc20e4739f29e8045034f2828ad7054f8f";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 
     freesmlauncher = {

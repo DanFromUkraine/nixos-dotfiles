@@ -1,5 +1,44 @@
 {
   "nodes": {
+    "avante-nixpkgs": {
+      "locked": {
+        "lastModified": 1793540411,
+        "narHash": "sha256-fiPJ88izTVucjeo2EQ3jk4aWmLg03I1D4vxnX2QjEgE=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "0bb2eedc20e4739f29e8045034f2828ad7054f8f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "0bb2eedc20e4739f29e8045034f2828ad7054f8f",
+        "type": "github"
+      }
+    },
+    "avante-nvim": {
+      "inputs": {
+        "nixpkgs": [
+          "avante-nixpkgs"
+        ],
+        "pyproject-build-systems": "pyproject-build-systems",
+        "pyproject-nix": "pyproject-nix",
+        "uv2nix": "uv2nix"
+      },
+      "locked": {
+        "lastModified": 1796320742,
+        "narHash": "sha256-PeCXm+d09YQ1sjKN4G7o3Qa7eG340uzqVRcm34oPXxk=",
+        "owner": "avante-corp",
+        "repo": "avante.nvim",
+        "rev": "c20875d8c2698de8c78d1857653e3c798e5c0d38",
+        "type": "github"
+      },
+      "original": {
+        "owner": "avante-corp",
+        "repo": "avante.nvim",
+        "type": "github"
+      }
+    },
     "crane": {
       "locked": {
         "lastModified": 1794962885,
@@ -216,9 +255,9 @@
           "nixpkgs"
         ],
         "nixpkgs-x86_64-darwin": "nixpkgs-x86_64-darwin",
-        "pyproject-build-systems": "pyproject-build-systems",
-        "pyproject-nix": "pyproject-nix",
-        "uv2nix": "uv2nix"
+        "pyproject-build-systems": "pyproject-build-systems_2",
+        "pyproject-nix": "pyproject-nix_2",
+        "uv2nix": "uv2nix_2"
       },
       "locked": {
         "lastModified": 1795833184,
@@ -235,6 +274,35 @@
       }
     },
     "pyproject-build-systems": {
+      "inputs": {
+        "nixpkgs": [
+          "avante-nvim",
+          "nixpkgs"
+        ],
+        "pyproject-nix": [
+          "avante-nvim",
+          "pyproject-nix"
+        ],
+        "uv2nix": [
+          "avante-nvim",
+          "uv2nix"
+        ]
+      },
+      "locked": {
+        "lastModified": 1793585423,
+        "narHash": "sha256-Fzdew7s0V4PHsBX0GDQ+1Zcd4HejuqAh9rAjSP9M6JQ=",
+        "owner": "pyproject-nix",
+        "repo": "build-system-pkgs",
+        "rev": "461a6a8540307fb9c05b8f6ad29e9720d2a621db",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pyproject-nix",
+        "repo": "build-system-pkgs",
+        "type": "github"
+      }
+    },
+    "pyproject-build-systems_2": {
       "inputs": {
         "nixpkgs": [
           "pwndbg",
@@ -266,6 +334,27 @@
     "pyproject-nix": {
       "inputs": {
         "nixpkgs": [
+          "avante-nvim",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1793240426,
+        "narHash": "sha256-NPWgb6H4arnWyTKvYIys5U0xqd5QY74Z+lyTJA+7XGY=",
+        "owner": "pyproject-nix",
+        "repo": "pyproject.nix",
+        "rev": "bf7d4b1d6de61db02fd4e748395634f03006e5de",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pyproject-nix",
+        "repo": "pyproject.nix",
+        "type": "github"
+      }
+    },
+    "pyproject-nix_2": {
+      "inputs": {
+        "nixpkgs": [
           "pwndbg",
           "nixpkgs"
         ]
@@ -286,6 +375,8 @@
     },
     "root": {
       "inputs": {
+        "avante-nixpkgs": "avante-nixpkgs",
+        "avante-nvim": "avante-nvim",
         "freesmlauncher": "freesmlauncher",
         "hide-me": "hide-me",
         "home-manager": "home-manager",
@@ -297,6 +388,31 @@
       }
     },
     "uv2nix": {
+      "inputs": {
+        "nixpkgs": [
+          "avante-nvim",
+          "nixpkgs"
+        ],
+        "pyproject-nix": [
+          "avante-nvim",
+          "pyproject-nix"
+        ]
+      },
+      "locked": {
+        "lastModified": 1793272761,
+        "narHash": "sha256-3CE1CEwprYlHRlRVkXDkhqec0jjF9Cti7tdk8vVDsCM=",
+        "owner": "pyproject-nix",
+        "repo": "uv2nix",
+        "rev": "c361746c7d630d98b972378290547c8d35542a7a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pyproject-nix",
+        "repo": "uv2nix",
+        "type": "github"
+      }
+    },
+    "uv2nix_2": {
       "inputs": {
         "nixpkgs": [
           "pwndbg",

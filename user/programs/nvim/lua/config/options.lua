@@ -11,3 +11,4 @@ opt.expandtab = true
 opt.shiftwidth = 4
 
 opt.termguicolors = true
+opt.conceallevel = 2

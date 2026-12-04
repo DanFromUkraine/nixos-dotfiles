@@ -3,19 +3,17 @@ vim.cmd.colorscheme("catppuccin")
 
 require("which-key").setup()
 require("telescope").setup()
-require("render-markdown").setup({ file_types = { "markdown", "codecompanion" } })
+-- The sidebar result window has filetype "markdown.Avante" (compound), not "Avante",
+-- so list "markdown" (the first part of the compound filetype) or "markdown.Avante".
+require("render-markdown").setup({
+    file_types = { "markdown", "markdown.Avante" },
+    render = { diff = true }
+})
 require("nvim-surround").setup()
 require("neo-tree").setup({ filesystem = { use_libuv_file_watcher = true } })
 require("multicursor-nvim").setup()
 require("mini.bracketed").setup()
 require("gitsigns").setup()
-
-require("codecompanion").setup({
-    interactions = {
-        chat = { adapter = "opencode" },
-        inline = { adapter = "opencode" }
-    }
-})
 
 require("bufferline").setup()
 require("blink-cmp").setup()
@@ -24,6 +22,38 @@ require("auto-reload").setup()
 require("mini.basics").setup({
     mappings = { windows = true, move_with_alt = true },
     options = { extra_ui = true }
+})
+
+require("snacks").setup({
+    input = { enabled = true },
+    picker = { enabled = true }
+})
+
+require("avante").setup({
+    provider = "opencode",
+    mode = "agentic",
+    behaviour = {
+        auto_set_keymaps = true,
+        auto_approve_tool_permissions = false,
+        auto_add_current_file = true
+    },
+    input = {
+        provider = "snacks"
+    },
+    selector = {
+        provider = "snacks"
+    },
+})
+
+-- `sidebar_post_render` runs only when the sidebar is created, not when it is
+-- reopened; rerender after every update of the result buffer instead.
+vim.api.nvim_create_autocmd("User", {
+    group = vim.api.nvim_create_augroup("user_avante_rendermarkdown", { clear = true }),
+    pattern = "AvanteViewBufferUpdated",
+    callback = function()
+        local sidebar = require("avante").get()
+        render_avante_sidebar(sidebar)
+    end
 })
 
 require("lualine").setup({
@@ -52,7 +82,8 @@ require("obsidian").setup({
             name = "personal",
             path = "~/Documents/main"
         }
-    }
+    },
+    ui = { enable = false }
 })
 require("illuminate").configure({})
 

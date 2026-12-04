@@ -151,5 +151,6 @@
     "opencode/skills/deep-research/references/report-template.md".source = ./assets/skills/deep-research/references/report-template.md;
     "opencode/skills/deep-research/references/scout.md".source = ./assets/skills/deep-research/references/scout.md;
     "opencode/skills/deep-research/references/verifier.md".source = ./assets/skills/deep-research/references/verifier.md;
+    "opencode/skills/explain/SKILL.md".source = ./assets/skills/explain/index.md;
   };
 }

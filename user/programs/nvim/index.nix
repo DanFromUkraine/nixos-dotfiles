@@ -1,5 +1,6 @@
 {
   pkgs,
+  inputs,
   ...
 }:
 {
@@ -24,16 +25,18 @@
       nvim-web-devicons
       telescope-nvim
       which-key-nvim
+      snacks-nvim
       mini-basics
       mini-bracketed
       render-markdown-nvim
+      (inputs.avante-nvim.packages.${pkgs.stdenv.hostPlatform.system}.avante-nvim)
       vim-illuminate
       vim-matchup
       nvim-surround
       blink-cmp
       multicursor-nvim
       gitsigns-nvim
-      codecompanion-nvim
+
       nvim-treesitter.withAllGrammars
       nvim-lspconfig
       obsidian-nvim
