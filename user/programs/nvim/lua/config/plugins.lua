@@ -3,8 +3,6 @@ vim.cmd.colorscheme("catppuccin")
 
 require("which-key").setup()
 require("telescope").setup()
--- The sidebar result window has filetype "markdown.Avante" (compound), not "Avante",
--- so list "markdown" (the first part of the compound filetype) or "markdown.Avante".
 require("render-markdown").setup({
     file_types = { "markdown", "markdown.Avante" },
     render = { diff = true }
@@ -17,7 +15,6 @@ require("gitsigns").setup()
 
 require("bufferline").setup()
 require("blink-cmp").setup()
-require("auto-reload").setup()
 
 require("mini.basics").setup({
     mappings = { windows = true, move_with_alt = true },

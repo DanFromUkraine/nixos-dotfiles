@@ -40,17 +40,6 @@
       nvim-treesitter.withAllGrammars
       nvim-lspconfig
       obsidian-nvim
-      (pkgs.vimUtils.buildVimPlugin {
-        pname = "auto-reload";
-        version = "1.0";
-
-        src = pkgs.fetchFromGitHub {
-          owner = "ycdzj";
-          repo = "auto-reload.nvim";
-          rev = "635e63d46bcad9c8dc0b0a8c483209e1f2aae465";
-          hash = "sha256-JKKwi7tFIfF1UbD1F75zcurO6cmZPvxAT9i2nP5rQHo=";
-        };
-      })
     ];
 
     extraWrapperArgs = [
