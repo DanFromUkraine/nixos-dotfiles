@@ -45,17 +45,6 @@ require("avante").setup({
     },
 })
 
--- `sidebar_post_render` runs only when the sidebar is created, not when it is
--- reopened; rerender after every update of the result buffer instead.
-vim.api.nvim_create_autocmd("User", {
-    group = vim.api.nvim_create_augroup("user_avante_rendermarkdown", { clear = true }),
-    pattern = "AvanteViewBufferUpdated",
-    callback = function()
-        local sidebar = require("avante").get()
-        render_avante_sidebar(sidebar)
-    end
-})
-
 require("lualine").setup({
     sections = {
         lualine_x = {

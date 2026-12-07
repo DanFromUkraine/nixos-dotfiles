@@ -11,82 +11,6 @@
 
       model = "engy/deepseek-v4.1-flash";
 
-      # Deep-research runs keep their artifacts outside the project worktree.
-      permissions = [
-        {
-          action = "external_directory";
-          resource = "/tmp/opencode";
-          effect = "allow";
-        }
-        {
-          action = "external_directory";
-          resource = "/tmp/opencode/deep-research";
-          effect = "allow";
-        }
-        {
-          action = "external_directory";
-          resource = "/tmp/opencode/deep-research/*";
-          effect = "allow";
-        }
-        {
-          action = "read";
-          resource = "/tmp/opencode/deep-research";
-          effect = "allow";
-        }
-        {
-          action = "read";
-          resource = "/tmp/opencode/deep-research/*";
-          effect = "allow";
-        }
-        {
-          action = "edit";
-          resource = "/tmp/opencode/deep-research";
-          effect = "allow";
-        }
-        {
-          action = "edit";
-          resource = "/tmp/opencode/deep-research/*";
-          effect = "allow";
-        }
-      ];
-
-      agents.chat = {
-        description = "ChatGPT-like chat: no local access, web only";
-        mode = "primary";
-        model = "engy/deepseek-v4.1-flash";
-
-        system = ''
-          You are a general-purpose chat assistant.
-          Answer directly and concisely, like a chat product.
-          You have NO access to the user's files, shell, or computer.
-          You may use web search/fetch only when current information is genuinely needed.
-          Do not describe plans, steps, or tool strategy. Just answer.
-        '';
-
-        permissions = [
-          {
-            action = "*";
-            resource = "*";
-            effect = "deny";
-          }
-          {
-            action = "webfetch";
-            resource = "*";
-            effect = "allow";
-          }
-          {
-            action = "websearch";
-            resource = "*";
-            effect = "allow";
-          }
-          {
-            action = "question";
-            resource = "*";
-            effect = "allow";
-          }
-        ];
-      };
-
       providers.engy = {
         name = "engy";
         package = "@opencode/ai/providers/openai-compatible";
@@ -152,5 +76,6 @@
     "opencode/skills/deep-research/references/scout.md".source = ./assets/skills/deep-research/references/scout.md;
     "opencode/skills/deep-research/references/verifier.md".source = ./assets/skills/deep-research/references/verifier.md;
     "opencode/skills/explain/SKILL.md".source = ./assets/skills/explain/index.md;
+    "opencode/skills/merge-migration/SKILL.md".source = ./assets/skills/merge-migration/index.md;
   };
 }

@@ -16,7 +16,6 @@ let
     qbittorrent
     vlc
     tor-browser
-    inputs.freesmlauncher.packages.${pkgs.stdenv.hostPlatform.system}.freesmlauncher
     file
     sqlite
     ripgrep
@@ -74,7 +73,6 @@ let
     kdePackages.dolphin
     wiremix
     imagemagick
-    hide-me
     scx-loader
     fzf
   ];

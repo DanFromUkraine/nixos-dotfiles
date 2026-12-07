@@ -7,27 +7,13 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    avante-nvim = {
-      url = "github:avante-corp/avante.nvim";
-      inputs.nixpkgs.follows = "avante-nixpkgs";
-    };
-    avante-nixpkgs.url = "github:NixOS/nixpkgs/0bb2eedc20e4739f29e8045034f2828ad7054f8f";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
-
-    freesmlauncher = {
-      url = "github:FreesmTeam/FreesmLauncher";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
 
     noctalia = {
       url = "github:noctalia-dev/noctalia/cachix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    hide-me = {
-      url = "path:./derivations/hide.me";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     pwndbg = {
       url = "github:pwndbg/pwndbg";
       inputs.nixpkgs.follows = "nixpkgs";
