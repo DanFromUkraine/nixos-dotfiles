@@ -30,8 +30,8 @@
     };
 
     avante-nvim = {
-      url = "./derivations/avante";
-      inputs.nixpkgs.follows = "nixpkgs";
+      url = "github:avante-corp/avante.nvim";
+      # They still didn't bring support for modern nixpkgs, so we have to follow their line their
     };
   };
 

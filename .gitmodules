@@ -1,3 +1,0 @@
-[submodule "avante.nvim"]
-	path = ./derivations/avante
-	url = git@github.com:avante-corp/avante.nvim.git
