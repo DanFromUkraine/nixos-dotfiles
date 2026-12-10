@@ -1,9 +1,3 @@
-[submodule "submodules/vane"]
-	path = submodules/vane
-	url = git@github.com:ItzCrazyKns/Vane.git
-[submodule "submodules/local-deep-research"]
-	path = submodules/local-deep-research
-	url = git@github.com:LearningCircuit/local-deep-research.git
-[submodule "submodules/morphic"]
-	path = submodules/morphic
-	url = git@github.com:miurla/morphic.git
+[submodule "avante.nvim"]
+	path = ./derivations/avante
+	url = git@github.com:avante-corp/avante.nvim.git

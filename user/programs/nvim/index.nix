@@ -70,6 +70,8 @@
       git
       markitdown
       emmylua-ls
+      zstd
+      oniguruma
     ];
   };
 

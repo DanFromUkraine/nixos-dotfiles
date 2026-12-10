@@ -46,10 +46,6 @@
     enable = true;
     config.default_sched = "scx_flash";
   };
-  hide-me = {
-    enable = false;
-    server = "free-us";
-  };
 
   searx = {
     enable = true;
@@ -88,6 +84,7 @@
           shortcut = "mojeek";
           paging = true;
           time_range_support = true;
+          inactive = false;
           disabled = false;
         }
         {
@@ -96,11 +93,13 @@
           categories = [ "general" ];
           shortcut = "marginalia";
           api_key = "public";
+          inactive = false;
           disabled = false;
         }
       ];
       outgoing = {
         proxies."all://" = "$SEARX_PROXY";
+        retries = 3;
         request_timeout = 3.5;
         max_request_timeout = 5.0;
         extra_proxy_timeout = 1;

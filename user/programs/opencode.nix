@@ -11,38 +11,21 @@
 
       model = "engy/deepseek-v4.1-flash";
 
-      providers.engy = {
-        name = "engy";
-        package = "@opencode/ai/providers/openai-compatible";
-        settings = {
-          baseURL = "https://api.engy.ai/v1";
-          apiKey = "ENGY_API_KEY";
+      providers = {
+        kimi = {
+          name = "kimi";
+          package = "@opencode/ai/providers/openai-compatible";
+          settings = {
+            baseURL = "https://api.kimi.ai/coding/v1";
+            apiKey = "KIMI_API_KEY";
+          };
         };
-        models = {
-          "deepseek-v4.1-flash" = {
-            name = "DeepSeek V4.1 Flash";
-            limit = {
-              context = 1048576;
-              output = 393216;
-            };
-            capabilities = {
-              tools = true;
-              input = [
-                "text"
-                "image"
-              ];
-              output = [ "text" ];
-              reasoning = {
-                supported = true;
-                effort = [
-                  "none"
-                  "low"
-                  "high"
-                  "xhigh"
-                  "max"
-                ];
-              };
-            };
+        engy = {
+          name = "engy";
+          package = "@opencode/ai/providers/openai-compatible";
+          settings = {
+            baseURL = "https://api.engy.ai/v1";
+            apiKey = "ENGY_API_KEY";
           };
         };
       };
@@ -71,10 +54,14 @@
     "opencode/AGENTS.md".source = ./assets/baseAgentsInstructions.md;
     "opencode/skills/quick-research/SKILL.md".source = ./assets/skills/research/index.md;
     "opencode/skills/deep-research/SKILL.md".source = ./assets/skills/deep-research/SKILL.md;
-    "opencode/skills/deep-research/references/evidence-card.md".source = ./assets/skills/deep-research/references/evidence-card.md;
-    "opencode/skills/deep-research/references/report-template.md".source = ./assets/skills/deep-research/references/report-template.md;
-    "opencode/skills/deep-research/references/scout.md".source = ./assets/skills/deep-research/references/scout.md;
-    "opencode/skills/deep-research/references/verifier.md".source = ./assets/skills/deep-research/references/verifier.md;
+    "opencode/skills/deep-research/references/evidence-card.md".source =
+      ./assets/skills/deep-research/references/evidence-card.md;
+    "opencode/skills/deep-research/references/report-template.md".source =
+      ./assets/skills/deep-research/references/report-template.md;
+    "opencode/skills/deep-research/references/scout.md".source =
+      ./assets/skills/deep-research/references/scout.md;
+    "opencode/skills/deep-research/references/verifier.md".source =
+      ./assets/skills/deep-research/references/verifier.md;
     "opencode/skills/explain/SKILL.md".source = ./assets/skills/explain/index.md;
     "opencode/skills/merge-migration/SKILL.md".source = ./assets/skills/merge-migration/index.md;
   };

@@ -23,6 +23,16 @@
       url = "github:numtide/iets";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    kimi-code = {
+      url = "github:noosxe/kimi-code";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    avante-nvim = {
+      url = "./derivations/avante";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

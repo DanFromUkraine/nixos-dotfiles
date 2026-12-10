@@ -10,7 +10,6 @@
     ./hardware-configuration.nix
     ./packages.nix
     inputs.noctalia.nixosModules.default
-    inputs.hide-me.nixosModules.default
     inputs.iets.nixosModules.default
   ];
   system.stateVersion = "25.11";
@@ -30,7 +29,9 @@
   i18n.defaultLocale = "en_US.UTF-8";
 
   fonts.packages = with pkgs; [ nerd-fonts.victor-mono ];
-  nixpkgs.overlays = [ inputs.hide-me.overlays.default ];
+  nixpkgs.overlays = [
+    inputs.kimi-code.overlays.default
+  ];
 
   nix.settings = {
     extra-substituters = [

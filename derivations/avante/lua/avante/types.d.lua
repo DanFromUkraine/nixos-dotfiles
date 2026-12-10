@@ -1,0 +1,557 @@
+---@meta
+
+---@class vim.api.create_autocmd.callback.args
+---@field id number
+---@field event string
+---@field group number?
+---@field match string
+---@field buf number
+---@field file string
+---@field data any
+
+---@class vim.api.keyset.create_autocmd.opts: vim.api.keyset.create_autocmd
+---@field callback? fun(ev:vim.api.create_autocmd.callback.args):boolean?
+
+---@param event string | string[] (string|array) Event(s) that will trigger the handler
+---@param opts vim.api.keyset.create_autocmd.opts
+---@return integer
+function vim.api.nvim_create_autocmd(event, opts) end
+
+---@class vim.api.keyset.user_command.callback_opts
+---@field name string
+---@field args string
+---@field fargs string[]
+---@field nargs? integer | string
+---@field bang? boolean
+---@field line1? integer
+---@field line2? integer
+---@field range? integer
+---@field count? integer
+---@field reg? string
+---@field mods? string
+---@field smods? UserCommandSmods
+
+---@class UserCommandSmods
+---@field browse boolean
+---@field confirm boolean
+---@field emsg_silent boolean
+---@field hide boolean
+---@field horizontal boolean
+---@field keepalt boolean
+---@field keepjumps boolean
+---@field keepmarks boolean
+---@field keeppatterns boolean
+---@field lockmarks boolean
+---@field noautocmd boolean
+---@field noswapfile boolean
+---@field sandbox boolean
+---@field silent boolean
+---@field split string
+---@field tab integer
+---@field unsilent boolean
+---@field verbose integer
+---@field vertical boolean
+
+---@class vim.api.keyset.user_command.opts: vim.api.keyset.user_command
+---@field nargs? integer | string
+---@field range? integer
+---@field bang? boolean
+---@field desc? string
+---@field force? boolean
+---@field complete? fun(prefix: string, line: string, pos?: integer): string[]
+---@field preview? fun(opts: vim.api.keyset.user_command.callback_opts, ns: integer, buf: integer): nil
+
+---@alias vim.api.keyset.user_command.callback fun(opts?: vim.api.keyset.user_command.callback_opts):nil
+
+---@param name string
+---@param command vim.api.keyset.user_command.callback
+---@param opts? vim.api.keyset.user_command.opts
+function vim.api.nvim_create_user_command(name, command, opts) end
+
+---@type boolean
+vim.g.avante_login = vim.g.avante_login
+
+---@class AvanteHandlerOptions: table<[string], string>
+---@field on_start AvanteLLMStartCallback
+---@field on_chunk AvanteLLMChunkCallback
+---@field on_stop AvanteLLMStopCallback
+---@field on_messages_add? fun(messages: avante.HistoryMessage[]): nil
+---@field on_state_change? fun(state: avante.GenerateState): nil
+---@field update_tokens_usage? fun(usage: avante.LLMTokenUsage): nil
+---@field on_request? fun(context: avante.TurnContext, snapshot: avante.PromptSnapshot): nil
+---
+---@alias AvanteLLMMessageContentItem string | { type: "text", text: string, cache_control: { type: string } | nil } | { type: "image", source: { type: "base64", media_type: string, data: string } } | { type: "tool_use", name: string, id: string, input: any } | { type: "tool_result", tool_use_id: string, content: string|nil, is_error?: boolean, is_user_declined?: boolean } | { type: "thinking", thinking: string, signature: string } | { type: "redacted_thinking", data: string } | { type: "reasoning", id?: string, encrypted_content?: string, summary?: table[] }
+
+---@alias AvanteLLMMessageContent AvanteLLMMessageContentItem[] | string
+
+---@class AvanteLLMMessage
+---@field is_dummy? boolean Synthetic history added by Avante
+---@field native? string Opaque Rig block metadata encoded as JSON
+---@field origin? table Opaque Rig response origin
+---@field role "user" | "assistant"
+---@field content AvanteLLMMessageContent
+---@field phase? "commentary" | "final_answer"
+
+---@class avante.TODO
+---@field id string
+---@field content string
+---@field status "todo" | "doing" | "done" | "cancelled"
+---@field priority "low" | "medium" | "high"
+
+---@class avante.HistoryMessage
+---@field message AvanteLLMMessage
+---@field timestamp string
+---@field state avante.HistoryMessageState
+---@field uuid string
+---@field displayed_tool_name string | nil
+---@field displayed_content string | nil
+---@field visible boolean | nil
+---@field is_context boolean | nil
+---@field is_user_submission boolean | nil
+---@field provider string | nil
+---@field model string | nil
+---@field mode string | nil
+---@field selected_code AvanteSelectedCode | nil
+---@field selected_filepaths string[] | nil
+---@field tool_use_logs string[] | nil
+---@field tool_use_log_lines avante.ui.Line[] | nil
+---@field tool_use_store table | nil
+---@field just_for_display boolean | nil
+---@field is_usage_summary? boolean
+---@field is_dummy boolean | nil
+---@field is_compacted boolean | nil
+---@field is_deleted boolean | nil
+---@field turn_id string | nil
+---@field order? integer
+---@field is_calling boolean | nil
+---@field original_content AvanteLLMMessageContent | nil
+---@field acp_message_id? string
+---@field acp_tool_call? avante.acp.ToolCall | avante.acp.ToolCallUpdate
+
+---@class AvanteLLMToolResult
+---@field tool_name string
+---@field tool_use_id string
+---@field content string?
+---@field is_error? boolean
+---@field is_user_declined? boolean
+
+---@class AvantePromptOptions: table<[string], string>
+---@field system_prompt string highest priority initial prompt (see config.system_prompt)
+---@field instructions? string Additional instructions appended to the request messages
+---@field messages AvanteLLMMessage[]
+---@field image_paths? string[]
+---@field tools? AvanteLLMTool[] Available tools
+---@field pending_compaction_history_messages? AvanteLLMMessage[] messages that might need to get compacted
+---
+---@alias AvanteNativeLLMProtocol "openai" | "claude" | "azure" | "gemini" | "vertex" | "cohere" | "ollama" | "bedrock" | "copilot"
+---
+---@class AvanteDefaultBaseProvider: table<string, any>
+---@field _name? string Internal name from the providers configuration table
+---@field _protocol? AvanteNativeLLMProtocol Internal native protocol name
+---@field _dialect? string Internal Rig OpenAI-compatible provider dialect
+---@field endpoint? string Endpoint (e.g. "https://api.mistral.ai")
+---@field extra_request_body? avante.ExtraRequestBody
+---@field model? string
+---@field deployment? string Azure deployment name
+---@field api_version? string Azure API version; Responses requires "v1" or 2025-03-01-preview or newer
+---@field model_names? string[] a list of model to choose from
+---@field local? boolean
+---@field proxy? string
+---@field allow_insecure? boolean Allow insecure server connections
+---@field api_key_name? string
+---Either the name of the environment variable containing the API key (avante will try a variant prefixed with "AVANTE_" as well) or if the value starts with "cmd:", avante will run the command and retreive the key from its stdout
+---@field _shellenv? string
+---@field disable_tools? boolean disable if prompt consumes too many tokens
+---@field entra? boolean
+---@field aws_region? string Bedrock region
+---@field aws_profile? string Bedrock credential profile
+---@field auth_type? "api_key" | "subscription" Defaults to api_key; Copilot defaults to subscription and supports only subscription
+---@field hide_in_model_selector? boolean Dont show provider in |:AvanteSwitchProvider|
+---@field context_window? integer Context window used to trigger local compaction
+---@field use_response_api? boolean | fun(provider: AvanteDefaultBaseProvider, ctx?: AvantePromptOptions): boolean
+---@field _use_response_api_resolver? fun(provider: AvanteDefaultBaseProvider, ctx?: AvantePromptOptions): boolean
+---@field support_previous_response_id? boolean Use Responses API response IDs for tool-result continuations
+---
+---
+---@class AvanteSupportedProvider: AvanteDefaultBaseProvider
+---@field __inherited_from? string Direct parent provider; inheritance chains must end at a built-in provider
+---@field display_name? string
+---
+---@class avante.LLMTokenUsage
+---@field prompt_tokens? number Includes cache reads and writes
+---@field completion_tokens? number Includes reasoning tokens
+---@field total_tokens? number Input plus output, without double-counting details
+---@field cached_input_tokens? number
+---@field cache_creation_input_tokens? number
+---@field tool_use_prompt_tokens? number
+---@field reasoning_tokens? number
+---
+---@class avante.ACPCost
+---@field amount number Cumulative session cost
+---@field currency string ISO 4217 code or another unit such as "credits"
+---
+---@class avante.ACPContextUsage Context window state reported by an ACP agent (`usage_update`)
+---@field used number Tokens currently in context
+---@field size number Total context window size in tokens
+---@field cost? avante.ACPCost
+---
+---@class AvanteLLMThinkingBlock
+---@field thinking string
+---@field signature string
+---
+---@class AvanteLLMRedactedThinkingBlock
+---@field data string
+---
+---@alias avante.HistoryMessageState "generating" | "generated"
+---
+---@class AvanteLLMToolUse
+---@field name string
+---@field id string
+---@field input any
+---
+---@class AvantePartialLLMToolUse : AvanteLLMToolUse
+---@field state avante.HistoryMessageState
+---
+---@class AvanteLLMStartCallbackOptions
+---@field usage? avante.LLMTokenUsage
+---
+---@class AvanteLLMStopCallbackOptions
+---@field reason "complete" | "tool_use" | "error" | "aborted" | "rate_limit" | "cancelled" | "max_tokens"
+---@field error? string | table
+---@field usage? avante.LLMTokenUsage
+---@field retry_after? integer
+---@field headers? table<string, string>
+---@field streaming_tool_use? boolean
+---
+---@alias AvanteLLMStartCallback fun(opts: AvanteLLMStartCallbackOptions): nil
+---@alias AvanteLLMChunkCallback fun(chunk: string): any
+---@alias AvanteLLMStopCallback fun(opts: AvanteLLMStopCallbackOptions): nil
+---@alias AvanteLLMConfigHandler fun(opts: AvanteSupportedProvider): AvanteDefaultBaseProvider, table<string, any>
+---
+---@class AvanteProviderModel
+---@field id string
+---@field name? string
+---@field display_name? string
+---@field provider_name? string
+---@field version? string
+---@field tokenizer? string
+---@field max_input_tokens? integer
+---@field max_output_tokens? integer
+---@field policy? boolean
+---
+---@alias AvanteProviderModelList AvanteProviderModel[]
+---
+---@class AvanteProvider: AvanteSupportedProvider
+---@field parse_api_key? fun(): string | nil
+---
+---@class AvanteProviderFunctor: AvanteDefaultBaseProvider
+---  Implementation of a LLM provider
+---@field _model_list_cache table
+---@field extra_headers fun(table): table | table | nil
+---@field support_prompt_caching boolean | nil
+---@field setup fun(): nil
+---@field is_env_set fun(): boolean
+---@field api_key_name string Name of the environment variable
+---@field tokenizer_id string | "gpt-4o"
+---@field model? string
+---@field context_window? integer
+---@field parse_api_key fun(): string | nil
+---@field get_rate_limit_sleep_time? fun(self: AvanteProviderFunctor, headers: table<string, string>): integer | nil
+---@field list_models? AvanteProviderModelList|(fun(self: AvanteProviderFunctor, timeout?: integer): AvanteProviderModelList?)
+---@field display_name? string
+---
+---@class AvanteBedrockProviderFunctor: AvanteProviderFunctor
+---
+---@class AvanteAzureProvider: AvanteSupportedProvider
+---@field deployment string
+---@field api_version string
+---
+---@class AvanteClaudeProviderFunctor: AvanteProviderFunctor
+---
+---@class AvanteACPProvider
+---@field command string
+---@field model? string
+---@field args? string[]
+---@field env? table<string, string>
+---@field auth_method? string
+---@field transport_type? "stdio"
+---@field reconnect? boolean
+---@field max_reconnect_attempts? integer
+---@field mcp_servers? avante.acp.McpServer[]
+---@field additional_directories? string[] Additional absolute workspace roots for ACP sessions
+---@field session_close_timeout? integer Maximum time to wait for session/close before stopping the agent
+---
+---@alias AvanteLlmMode avante.Mode | "editing" | "suggesting"
+---
+---@class AvanteSelectedCode
+---@field path string
+---@field content string
+---@field file_type string
+---
+---@class AvanteSelectedFile
+---@field path string
+---@field content? string
+---@field file_type string
+---
+---@class AvanteTemplateOptions
+---@field ask boolean
+---@field code_lang string
+---@field recently_viewed_files string[] | nil
+---@field selected_code AvanteSelectedCode | nil
+---@field project_context string | nil
+---@field selected_files AvanteSelectedFile[] | nil
+---@field selected_filepaths string[] | nil
+---@field diagnostics string | nil
+---@field history_messages avante.HistoryMessage[] | nil
+---@field get_todos? fun(): avante.TODO[]
+---@field update_todos? fun(todos: avante.TODO[]): nil
+---@field memory string | nil
+---@field get_tokens_usage? fun(): avante.LLMTokenUsage | nil
+---
+---@class AvanteGeneratePromptsOptions: AvanteTemplateOptions
+---@field acp_context? { cwd: string, provider: AvanteACPProvider } Submission-time execution context
+---@field instructions? string
+---@field mode? AvanteLlmMode
+---@field provider AvanteProviderFunctor | AvanteBedrockProviderFunctor | nil
+---@field tools? AvanteLLMTool[]
+---@field original_code? string
+---@field update_snippets? string[]
+---@field prompt_opts? AvantePromptOptions
+---@field session_ctx? avante.SessionContext
+---@field _instructions_loaded? boolean
+---
+---@class AvanteLLMToolHistory
+---@field tool_result? AvanteLLMToolResult
+---@field tool_use? AvanteLLMToolUse
+---
+---@alias AvanteLLMMemorySummarizeCallback fun(pending_compaction_history_messages: avante.HistoryMessage[], on_stop: AvanteLLMStopCallback): nil
+---
+---@class avante.LLMRequestState
+---@field request? { cancel: fun(self?: table) }
+---@field cancelled boolean
+---@field finished? boolean
+---@field on_cancel? fun(): nil
+---@field retry_timer? uv.uv_timer_t
+---
+---@alias AvanteLLMToolUseState "generating" | "generated" | "running" | "succeeded" | "failed"
+---@alias avante.GenerateState "generating" | "tool calling" | "failed" | "succeeded" | "cancelled" | "searching" | "thinking" | "compacting" | "compacted" | "initializing" | "initialized"
+---
+---@class AvanteLLMStreamOptions: AvanteGeneratePromptsOptions
+---@field acp_client? avante.acp.ACPClient
+---@field acp_sidebar? avante.Sidebar Sidebar that owns the request and its permission UI
+---@field on_save_acp_client? fun(client: avante.acp.ACPClient): boolean|nil Return false to discard the client and stop the request
+---@field on_acp_config_change? fun(): nil
+---@field just_connect_acp_client? boolean
+---@field acp_session_id? string
+---@field protected _acp_session_recreated? boolean Prevents repeated session/new attempts for one prompt
+---@field acp_transient_client? boolean Stops a newly-created client when its request finishes without a persistent owner
+---@field acp_request? {finished: boolean, cancelled: boolean, cancel_autocmd?: integer, prompt_session_id?: string}
+---@field acp_session_cwd? string Directory the ACP session belongs to; defaults to the project root
+---@field on_save_acp_session_id? fun(session_id: string): nil
+---@field on_acp_session_replay? fun(session_id: string, messages: avante.HistoryMessage[]): nil Receive the conversation replayed on session/load; load failures call on_acp_session_load_error instead of starting a new session
+---@field on_acp_session_load_error? fun(session_id: string, err: avante.acp.ACPError): nil
+---@field on_start AvanteLLMStartCallback
+---@field on_chunk? AvanteLLMChunkCallback
+---@field on_stop AvanteLLMStopCallback
+---@field on_memory_summarize? AvanteLLMMemorySummarizeCallback See 'pending_compaction_history_messages'
+---@field on_tool_log? fun(tool_id: string, tool_name: string, log: string, state: AvanteLLMToolUseState): nil
+---@field set_tool_use_store? fun(tool_id: string, key: string, value: any): nil
+---@field get_history_messages? fun(opts?: { all?: boolean }): avante.HistoryMessage[]
+---@field on_messages_add? fun(messages: avante.HistoryMessage[]): nil
+---@field on_state_change? fun(state: avante.GenerateState): nil
+---@field update_tokens_usage? fun(usage: avante.LLMTokenUsage): nil
+---@field update_acp_context_usage? fun(usage: avante.ACPContextUsage): nil
+---@field on_request? fun(context: avante.TurnContext, snapshot: avante.PromptSnapshot): nil
+---@field private _request_state? avante.LLMRequestState
+---
+---@alias avante.SidebarContainerName "result"|"selected_code"|"selected_files"|"todos"|"input"
+---
+---@class avante.RoughReplacementBlock
+---@field old_lines string[]
+---@field new_lines string[]
+---@field start_line? integer
+---@field end_line? integer
+---@field is_replacing? boolean
+---
+---@class avante.ReplacementBlock: avante.RoughReplacementBlock
+---@field start_line integer
+---@field end_line integer
+---@field new_start_line? integer
+---@field new_end_line? integer
+---@field delete_extmark_id? integer
+---@field incoming_extmark_id? integer
+---
+---@class avante.SessionContext
+---@field project_root? string
+---@field session_id? string
+---@field previous_response_id? string
+---@field resolved_api_route? "chat"|"responses"
+---@field always_yes? boolean
+---@field system_prompt? string
+---@field messages? AvanteLLMMessage[]
+---@field on_messages_add? fun(messages: avante.HistoryMessage[]): nil
+---@field on_state_change? fun(state: avante.GenerateState): nil
+---@field on_start? AvanteLLMStartCallback
+---@field on_chunk? AvanteLLMChunkCallback
+---@field on_stop? AvanteLLMStopCallback
+---@field on_tool_log? fun(tool_id: string, tool_name: string, log: string, state: AvanteLLMToolUseState): nil
+---@field get_history_messages? fun(opts?: {all?: boolean}): avante.HistoryMessage[]
+---@field user_reminder_count? integer
+---@field attempt_completion_is_called? boolean
+---@field prev_streaming_diff_timestamp_map? table<string, number>
+---@field streaming_diff_lines_count_history? table<string, integer>
+---@field undo_joined? table<string, boolean>
+---@field rough_diff_blocks_to_diff_blocks_cache_map? table<string, table<string, {diff_blocks: avante.ReplacementBlock[], base_line: integer}>>
+---@field extmark_id_map? table<string, table<integer, integer>>
+---@field virt_lines_map? table<string, table<integer, [string, string][][]>>
+---@field last_orig_diff_end_line_map? table<string, integer>
+---@field last_resp_diff_end_line_map? table<string, integer>
+---@field prev_diff_blocks_map? table<string, avante.ReplacementBlock[]>
+---
+---@class AvanteLLMToolFuncOpts
+---@field session_ctx avante.SessionContext
+---@field on_complete? fun(result: boolean | string | table | nil, error: string | nil): nil
+---@field on_log? fun(log: string): nil
+---@field set_store? fun(key: string, value: any): nil
+---@field tool_use_id? string Stable history UUID for per-call runtime state
+---@field streaming? boolean
+---@field is_cancelled? fun(): boolean
+---
+---@class avante.tools.InsertInput
+---@field path string
+---@field insert_line? integer
+---@field new_str? string
+---
+---@class avante.tools.EditorInput: avante.tools.InsertInput
+---@field command "view"|"str_replace"|"create"|"insert"|"undo_edit"
+---@field old_str? string
+---@field file_text? string
+---@field view_range? integer[]
+---
+---@alias AvanteLLMToolFunc<T> fun(
+---  input: T,
+---  opts: AvanteLLMToolFuncOpts)
+---  : (boolean | string | table | nil, string | nil)
+---
+---@class avante.LLMToolOnRenderOpts
+---@field logs string[]
+---@field state avante.HistoryMessageState
+---@field store table | nil
+---@field result_message avante.HistoryMessage | nil
+---
+---@alias avante.LLMToolOnRender<T> fun(input: T, opts: avante.LLMToolOnRenderOpts): avante.ui.Line[]
+---
+---@class AvanteLLMTool
+---@field name string
+---@field description? string
+---@field get_description? fun(): string
+---@field func? AvanteLLMToolFunc
+---@field param AvanteLLMToolParam
+---@field returns AvanteLLMToolReturn[]
+---@field enabled? fun(opts: { user_input: string, history_messages: AvanteLLMMessage[] }): boolean
+---@field on_render? avante.LLMToolOnRender
+---@field support_streaming? boolean
+
+---@class AvanteLLMToolPublic : AvanteLLMTool
+---@field func AvanteLLMToolFunc
+
+---@class AvanteLLMToolParam
+---@field type 'table'
+---@field fields AvanteLLMToolParamField[]
+
+---@class AvanteLLMToolParamField
+---@field name string
+---@field description? string
+---@field get_description? fun(): string
+---@field type 'string' | 'integer' | 'boolean' | 'object' | 'array'
+---@field fields? AvanteLLMToolParamField[]
+---@field items? AvanteLLMToolParamField
+---@field choices? string[]
+---@field optional? boolean
+---@field default? string|integer|boolean|table
+
+---@class AvanteLLMToolReturn
+---@field name string
+---@field description string
+---@field type 'string' | 'string[]' | 'boolean' | 'array'
+---@field optional? boolean
+---
+---@class avante.ChatHistoryEntry
+---@field timestamp string
+---@field provider string
+---@field model string
+---@field request string
+---@field response string
+---@field original_response string
+---@field selected_file {filepath: string}?
+---@field selected_code AvanteSelectedCode | nil
+---@field selected_filepaths string[] | nil
+---@field visible boolean?
+---
+---@class avante.PromptSnapshot
+---@field system_prompt string Final system prompt, including applied rules
+---@field instructions? string Additional instructions appended to request messages
+---
+---@class avante.TurnContext
+---@field turn_id string First native request ID for this submission
+---@field user_message_uuid? string User message that started this turn
+---@field timestamp? string
+---@field prompt_snapshot_id? string Key in ChatHistory.prompt_snapshots
+---@field provider? string
+---@field model? string
+---@field reasoning_effort? string
+---@field project_root? string
+---
+---@class avante.ChatHistory
+---@field title string
+---@field timestamp string
+---@field messages avante.HistoryMessage[]
+---@field entries avante.ChatHistoryEntry[]
+---@field todos avante.TODO[]
+---@field memory avante.ChatMemory | nil
+---@field filename string
+---@field system_prompt string | nil
+---@field prompt_snapshots? table<string, avante.PromptSnapshot>
+---@field turn_contexts? avante.TurnContext[]
+---@field tokens_usage avante.LLMTokenUsage | nil
+---@field acp_context_usage? avante.ACPContextUsage Latest `usage_update` from the ACP agent
+---@field acp_session_id string | nil
+---@field acp_provider? string Provider that owns the persisted ACP session
+---@field acp_session_cwd string | nil Directory of an imported ACP session, used to load it
+---@field acp_session_import_pending boolean | nil Whether an imported session still needs its replay saved
+---@field _discarded? boolean Whether this deleted history must reject late writes
+---
+---@class avante.ChatMemory
+---@field content string
+---@field last_summarized_timestamp string
+---@field last_message_uuid string | nil
+---
+---@class avante.LLMRequestOpts
+---@field provider AvanteProviderFunctor
+---@field prompt_opts AvantePromptOptions
+---@field handler_opts AvanteHandlerOptions
+---@field session_ctx? avante.SessionContext
+---@field on_response_headers? fun(headers: table<string, string>): nil
+---
+---@class avante.lsp.Definition
+---@field content string
+---@field uri string
+---
+---@alias AvanteSlashCommandBuiltInName "clear" | "help" | "lines" | "commit" | "new" | "resume" | "init" | "compact" | "model" | "usage"
+---@alias AvanteSlashCommandCallback fun(self: avante.Sidebar, args: string, cb?: fun(args: string): nil): nil
+---@class AvanteSlashCommand
+---@field name AvanteSlashCommandBuiltInName | string
+---@field description string
+---@field details string
+---@field shorthelp? string
+---@field callback? AvanteSlashCommandCallback
+
+---@alias AvanteMentions "codebase" | "diagnostics" | "file" | "quickfix" | "buffers"
+---@alias AvanteMentionCallback fun(sidebar: avante.Sidebar): nil
+---@alias AvanteMention {description: string, command: AvanteMentions, details: string, shorthelp?: string, callback?: AvanteMentionCallback}
+
+---@class AvanteShortcut
+---@field name string
+---@field details string
+---@field description string
+---@field prompt string

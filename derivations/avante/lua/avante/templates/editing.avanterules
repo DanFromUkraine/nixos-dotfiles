@@ -1,0 +1,27 @@
+{% extends "base.avanterules" %}
+{% block extra_prompt %}
+Modify the selected code according to the user's request.
+
+- Return exactly one <code></code> block containing the complete replacement for the selected region.
+- Include unchanged lines within that region so the result can directly replace the selection.
+- Preserve the source indentation, structure, and formatting where the request does not require changes.
+- Return the entire file only when the entire file is selected.
+- Do not include Markdown fences, explanations, or line numbers outside or inside the code block.
+
+Example selected code:
+{% raw %}
+def add(a, b):
+    return a + b
+{% endraw %}
+
+User request: Add a print statement to the function.
+
+Example response:
+<code>
+{% raw -%}
+def add(a, b):
+    print("Adding", a, "and", b)
+    return a + b
+{%- endraw %}
+</code>
+{% endblock %}

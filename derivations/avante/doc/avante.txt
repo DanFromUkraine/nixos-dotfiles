@@ -1,0 +1,4145 @@
+==============================================================================
+avante.nvim                                                        *avante-nvim*
+
+                                                                        *avante*
+ avante.nvim is a Neovim plugin designed to emulate the behaviour of the Cursor
+ AI IDE. It provides AI-driven code suggestions, chat, code editing, and the
+ ability to apply recommendations directly to source files.
+
+ Main features:
+
+ - AI-powered code assistance for the current file or selected context.
+ - One-command application of suggested changes.
+ - Project-specific instruction files with `avante.md`.
+ - Agentic mode with tool use.
+ - ACP integration for agents such as Gemini CLI, Claude Code, Goose, Codex,
+   and Kimi CLI.
+ - Optional RAG service and web-search tools.
+
+
+==============================================================================
+Table of Contents                                              *avante-contents*
+
+avante.nvim ······················································ |avante-nvim|
+Installation ············································· |avante-installation|
+Requirements ············································· |avante-requirements|
+Usage ··························································· |avante-usage|
+User events ···················································· |avante-events|
+ ································································· |avante-init|
+Configuration via variable ······································ |vim.g.avante|
+Configuration ·················································· |avante-config|
+Avante API ························································ |avante-api|
+Commands (:AvanteAsk,...) ···································· |avante-commands|
+Abstraction over vim.ui.select ···························· |avante-ui-selector|
+Sidebar ······················································· |avante-sidebar|
+Slash commands ·········································· |avante-slashcommands|
+avante completion sources ·································· |avante-completion|
+avante RAG service ········································ |avante-rag-service|
+Render LLM conversation ······························· |avante-messages-render|
+Stream manager ···················································· |avante-llm|
+avante tools ···················································· |avante-tools|
+Custom tools ············································· |avante-custom-tools|
+Avante bash ················································ |avante-tools-bash|
+Web search tools ····································· |avante-tools-web-search|
+Custom prompts ················································ |avante-prompts|
+avante utilities ················································ |avante-utils|
+Curl wrapper ··············································· |avante-utils-curl|
+Agent Client Protocol support ····································· |avante-acp|
+Model providers ············································· |avante-providers|
+Bedrock provider ···································· |avante-providers-bedrock|
+Anthropic provider ··································· |avante-providers-claude|
+Ollama provider ······································ |avante-providers-ollama|
+GitHub Copilot subscriptions ····························· |avante-copilot-auth|
+OpenAI provider ······································ |avante-providers-openai|
+Converts html to markdown ····································· |avante-html2md|
+Prompt generation and history ···································· |avante-path|
+
+==============================================================================
+Installation                                               *avante-installation*
+
+See the official README at https://github.com/avante-corp/avante.nvim for installation instructions.
+
+==============================================================================
+Requirements                                               *avante-requirements*
+
+ avante.nvim requires Neovim 0.12.0 or later.
+ Mandatory dependencies are:
+ - 'MunifTanjim/nui.nvim'.
+ - "ColinKennedy/mega.cmdparse"
+ - "ColinKennedy/mega.logging" (as dependency of cmdparse)
+
+ Optional dependencies are:
+ - 'MeanderingProgrammer/render-markdown.nvim'
+ - https://github.com/Kaiser-Yang/blink-cmp-avante for autocompletion
+
+ If you wish to build from source, then `cargo` is required. Otherwise `curl` and `tar` will be used to get prebuilt binary from GitHub. See |:AvanteBuild|.
+
+==============================================================================
+Usage                                                             *avante-usage*
+
+ Basic workflow:
+
+ 1. Open a code file in Neovim.
+ 2. Run |:AvanteAsk| with a question, or open the chat with |:AvanteChat|.
+ 3. Review the AI response and suggested changes.
+ 4. Apply edits from the sidebar with the configured keymaps.
+
+                                                               *avante-zen-mode*
+This is an era of Coding Agent CLIs. Allegedly "editors are no longer needed": you only need to use the CLI in the terminal. But have people realized that for more than half a century, Terminal-based Editors have solved and standardized the biggest problem with Terminal-based applications — that is, the awkward TUI interactions! No matter how much these Coding Agent CLIs optimize their UI/UX, their UI/UX will always be a subset of Terminal-based Editors (Vim, Emacs)! They cannot achieve Vim’s elegant action + text objects abstraction (imagine how you usually edit large multi-line prompts in an Agent CLI), nor can they leverage thousands of mature Vim/Neovim plugins to help optimize TUI UI/UX—such as easymotions and so on. Moreover, when they want to view or modify code, they often have to jump into other applications which forcibly interrupts the UI/UX experience.
+Therefore, Avante’s Zen Mode was born! It looks like a Vibe Coding Agent CLI but it is completely Neovim underneath. So you can use your muscle-memory Vim operations and those rich and mature Neovim plugins on it. At the same time, by leveraging [ACP](https://github.com/yetone/avante.nvim#acp-support) it has all capabilities of claude code / gemini-cli / codex! Why not enjoy both?
+Now all you need to do is alias this command to avante; then every time you simply type avante just like using claude code and enter Avante’s Zen Mode!
+
+==============================================================================
+User events                                                      *avante-events*
+
+ Avante emits the following |User| autocommand events:
+
+ - AvanteRequestLogin: The provider may prompt for a missing API key.
+ - AvanteInputSubmitted: project-initialization prompt. `ev.data.request` contains the request string.
+ - AvanteEditSubmitted: `ev.data.request` contains the request string.
+ - AvanteLLMEscape: signals cancellation
+ - AvanteViewBufferUpdated: fires after the sidebar result buffer is updated
+   when a generation stops without an error, including cancellation.
+ - AvanteConflictDetected: a parsed diff buffer contains conflict markers.
+ - AvanteConflictResolved: a parsed diff buffer contains no conflict markers.
+
+==============================================================================
+                                                                   *avante-init*
+
+Avante                                                                  *Avante*
+
+
+M.register_acp_client({client_id}, {client})   *avante-init.register_acp_client*
+    Register an ACP client for cleanup on exit
+
+    Parameters: ~
+        {client_id}  (string)  Unique identifier for the client
+        {client}     (any)     ACP client instance
+
+
+M.unregister_acp_client({client_id})         *avante-init.unregister_acp_client*
+    Unregister an ACP client
+
+    Parameters: ~
+        {client_id}  (string)  Unique identifier for the client
+
+
+M.cleanup_all_acp_clients()                *avante-init.cleanup_all_acp_clients*
+    Cleanup all registered ACP clients
+
+
+M._cleanup_tab()                                      *avante-init._cleanup_tab*
+
+
+ApiCaller                                                            *ApiCaller*
+
+
+M.get()                                                        *avante-init.get*
+    @return avante.Sidebar, avante.Selection, avante.Suggestion
+
+
+M._init({id})                                                *avante-init._init*
+
+    Parameters: ~
+        {id}  (integer)
+
+    Returns: ~
+        (Avante)
+
+
+M.toggle_sidebar({opts?})                           *avante-init.toggle_sidebar*
+
+    Parameters: ~
+        {opts?}  (AskOptions)
+
+    Returns: ~
+        (boolean)
+
+
+M.is_sidebar_open()                                *avante-init.is_sidebar_open*
+
+    Returns: ~
+        (boolean)
+
+
+M.open_sidebar({opts?})                               *avante-init.open_sidebar*
+
+    Parameters: ~
+        {opts?}  (AskOptions)
+
+    Returns: ~
+        (avante.Sidebar|false)
+
+
+M.close_sidebar()                                    *avante-init.close_sidebar*
+
+
+M.setup({opts?})                                             *avante-init.setup*
+
+    Parameters: ~
+        {opts?}  (avante.Config)
+
+
+==============================================================================
+Configuration via variable                                        *vim.g.avante*
+
+The recommended way to configure avante.nvim is to use the global variable
+vim.g.avante . The setup() function still needs to be called.
+>lua
+ vim.g.avante = {
+   log_level =  vim.log.levels.ERROR,
+   -- Example: Using snacks.nvim as input provider
+   input = {
+     provider = "snacks", -- "native" | "snacks"
+     provider_opts = {
+       -- Snacks input configuration
+       title = "Avante Input",
+       icon = " ",
+       placeholder = "Enter your API key...",
+     },
+   },
+   -- Your other config here!
+ })
+<
+
+==============================================================================
+Configuration                                                    *avante-config*
+
+
+Recommended Neovim option:
+
+>lua
+   vim.opt.laststatus = 3
+<
+
+Call `require("avante").setup()` from your Neovim configuration.
+
+Common options:
+
+>lua
+   vim.g.avante = {
+     provider = "claude",
+     mode = "agentic",
+     instructions_file = "avante.md",
+     providers = {
+       claude = {
+         endpoint = "https://api.anthropic.com",
+         model = "claude-sonnet-5-5",
+         extra_request_body = {
+           max_tokens = 20480,
+         },
+       },
+     },
+     behaviour = {
+       auto_suggestions = false,
+       auto_set_highlight_group = true,
+       auto_set_keymaps = true,
+       auto_apply_diff_after_generation = false,
+       support_paste_from_clipboard = false,
+       minimize_diff = true,
+       enable_token_counting = true,
+       show_token_usage = false,
+       auto_add_current_file = true,
+       add_dropped_files_to_context = true,
+       auto_approve_tool_permissions = true,
+       confirmation_ui_style = "inline_buttons",
+       acp_follow_agent_locations = true,
+     },
+     windows = {
+       position = "right",
+       wrap = true,
+       width = 30,
+     },
+   })
+<
+
+For the full default configuration, see `lua/avante/config.lua`.
+
+Input providers
+
+Avante supports different interfaces that act as *vim.ui.input()*. See *avante.AvanteInput* for the supported options, here is :
+>
+   vim.g.avante = {
+     input = {
+       provider = "snacks",
+       provider_opts = {
+         title = "Avante Input",
+         icon = " ",
+       },
+     },
+   })
+<
+
+Selector providers
+
+Avante supports `native`, `fzf_lua`, `mini_pick`, `snacks`, `telescope`, or
+a custom function:
+>
+   vim.g.avante = {
+     selector = {
+       provider = "fzf_lua",
+       provider_opts = {},
+     },
+   })
+<
+
+
+Fast Apply
+
+Fast Apply uses a specialized apply model for faster code edits. Enable it
+and configure Morph:
+>
+   vim.g.avante = {
+     behaviour = {
+       enable_fastapply = true,
+     },
+     providers = {
+       morph = {
+         model = "morph-v3-large",
+       },
+     },
+   })
+<
+
+Set:
+>
+   export MORPH_API_KEY="your-api-key"
+<
+
+Configure ACP providers with `acp_providers`:
+
+>lua
+   vim.g.avante = {
+     acp_providers = {
+       ["gemini-cli"] = {
+         command = "gemini",
+         args = { "--experimental-acp" },
+         env = {
+           NODE_NO_WARNINGS = "1",
+           GEMINI_API_KEY = os.getenv("GEMINI_API_KEY"),
+         },
+       },
+       ["codex"] = {
+         command = "codex-acp",
+         args = {},
+         env = {
+           NODE_NO_WARNINGS = "1",
+           OPENAI_API_KEY = os.getenv("OPENAI_API_KEY"),
+         },
+       },
+     },
+   })
+<
+
+Select an ACP-backed provider with |:AvanteSwitchProvider|.
+
+Cancellation stops pending connection/session setup immediately. During a prompt,
+the agent has two seconds to acknowledge cancellation before its connection is
+terminated. Reconnecting to the same provider loads the saved session when the
+agent supports session loading.
+
+ACP protocol handling and stdio process management use the official Rust SDK.
+Pending events are buffered without a capacity limit until Neovim consumes them;
+large outputs or slow consumption can increase memory usage.
+
+You can also set avante options via `vim.g.avante`.
+
+
+avante.ExtraRequestBody                                *avante.ExtraRequestBody*
+    Avante abstracts away the following common generation parameters accepted in
+    `extra_request_body`; they will be translated to each provider's request fields:
+    - `temperature`, `top_p`; `max_tokens`, `max_completion_tokens` and
+      `max_output_tokens` are aliases for the output-token limit.
+    - `reasoning_effort`: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`.
+    - `seed`: a non-negative integer; `stop`: a string or a list of strings.
+    - `parallel_tool_calls`: a boolean; `service_tier`: `auto`, `default`, `flex`,
+      `priority`; `verbosity`: `low`, `medium`, `high`.
+    - `cache`: `none`, `short`, `long`.
+
+    Other parameters are forwarded as is, such as:
+    - `prompt_cache_key`: a prompt-cache routing key for OpenAI and ChatGPT.
+    - `thinking`: thinking settings for APIs such as DeepSeek Chat and Claude Messages.
+    - `generationConfig`: generation settings for Gemini.
+
+    Type: ~
+        table<string,any>
+
+
+avante.Config.WebSearchEngine                    *avante.Config.WebSearchEngine*
+    NOTE: user will be merged with defaults and
+    we add a default var_accessor for this table to config values.
+
+    Fields: ~
+        {proxy?}  (string)  Proxy URL used for web search requests.
+                            Avante tools can use web search engines.
+
+
+avante.InputProvider                                      *avante.InputProvider*
+
+    Variants: ~
+        ("native")
+        ("snacks")
+        (fun(input: avante.ui.Input): nil)
+
+
+avante.ProviderName                                        *avante.ProviderName*
+
+    Type: ~
+        
+
+
+avante.file_selector.IParams                      *avante.file_selector.IParams*
+
+    Fields: ~
+        {title}      (string)
+        {filepaths}  (string[])
+        {handler}    (fun(filepaths:string[]|nil):nil)
+
+
+                                 *avante.file_selector.opts.IGetFilepathsParams*
+avante.file_selector.opts.IGetFilepathsParams
+
+    Fields: ~
+        {cwd}                 (string)
+        {selected_filepaths}  (string[])
+
+
+avante.Config.Behaviour                                *avante.Config.Behaviour*
+
+    Fields: ~
+        {auto_focus_sidebar?}                 (boolean)           Automatically focus the sidebar when opening Avante.
+        {auto_suggestions?}                   (boolean)           Enable automatic suggestions (defaults to false because experimental)
+        {auto_suggestions_respect_ignore?}    (boolean)           Respect ignore rules for automatic suggestions.
+        {auto_set_highlight_group?}           (boolean)           Automatically set Avante highlight groups.
+        {auto_set_keymaps?}                   (boolean)           Automatically install default keymaps when they do not conflict.
+        {auto_apply_diff_after_generation?}   (boolean)           Automatically apply diffs after an LLM response.
+        {jump_result_buffer_on_finish?}       (boolean)           Jump to the result buffer after generation finishes.
+        {support_paste_from_clipboard?}       (boolean)           Enable image paste support from clipboard when img-clip.nvim is available.
+        {minimize_diff?}                      (boolean)           Remove unchanged lines when applying a code block.
+        {enable_token_counting?}              (boolean)           Enable token counting.
+        {show_token_usage?}                   (boolean)           Show per-turn token usage summaries (defaults to false).
+                                                                  Some APIs return the number of tokens consumed.
+        {use_cwd_as_project_root?}            (boolean)           Use the current working directory as project root.
+        {auto_focus_on_diff_view?}            (boolean)           Focus the diff view automatically.
+        {auto_approve_tool_permissions?}      (boolean|string[])  Auto-approve all tools, no tools, or only specific tool names.
+        {auto_check_diagnostics?}             (boolean)           Automatically check diagnostics.
+        {allow_access_to_git_ignored_files?}  (boolean)           Allow tools to access git-ignored files.
+        {enable_fastapply}                    (boolean)           Enable the fast-apply model flow.
+        {include_generated_by_commit_line?}   (boolean)           Controls if 'Generated-by: <provider/model>' line is added to git commit message
+        {auto_add_current_file?}              (boolean)           Automatically add the current file when opening a new chat.
+        {add_dropped_files_to_context}        (boolean)           Add files pasted as paths in the input (e.g. dragged and dropped onto the terminal) to the selected files instead of inserting their path.
+        {confirmation_ui_style?}              ()
+
+
+avante.Config.PromptLoggerKeymap              *avante.Config.PromptLoggerKeymap*
+
+    Fields: ~
+        {normal?}  (string)  Normal-mode mapping.
+        {insert?}  (string)  Insert-mode mapping.
+
+
+avante.Config.PromptLogger                          *avante.Config.PromptLogger*
+
+    Fields: ~
+        {enabled?}      (boolean)                           Enable prompt logging.
+        {log_dir}       (string)                            Directory where prompt logs are saved.
+        {max_entries?}  (integer)                           Maximum number of prompt log entries to keep.
+        {next_prompt?}  (avante.Config.PromptLoggerKeymap)  Mapping used to load the next newer prompt log.
+        {prev_prompt?}  (avante.Config.PromptLoggerKeymap)  Mapping used to load the previous older prompt log.
+
+
+avante.Config.HistoryPaste                          *avante.Config.HistoryPaste*
+
+    Fields: ~
+        {extension}  (string)  Image filename extension. Defaults to "png". Currently unused.
+        {filename}   (string)  Image filename date format. Defaults to "pasted-%Y-%m-%d-%H-%M-%S". Currently unused.
+
+
+avante.Config.History                                    *avante.Config.History*
+
+    Fields: ~
+        {max_tokens}            (integer)                     History token limit. Defaults to 4096. Currently unused.
+        {carried_entry_count?}  (integer)                     Number of history entries to carry over. Defaults to nil. Currently unused.
+        {storage_path}          (string)                      Directory for chat history, pasted images and ACP session metadata. Defaults to vim.fs.joinpath(vim.fn.stdpath("state"), "avante").
+        {paste}                 (avante.Config.HistoryPaste)  Pasted image filename options. Currently unused.
+
+
+avante.Config.RagServiceModel                    *avante.Config.RagServiceModel*
+
+    Fields: ~
+        {provider}  (string)  Model provider. One available in py/rag-service/src/providers ie., "ollama", "openai", "dashscope", "openrouter"
+        {endpoint}  (string)  Model API endpoint (e.g., http://localhost)
+        {api_key}   (string)  Environment variable name for the model API key.
+        {model}     (string)  Model name
+        {extra?}    (table)   Additional model provider options.
+
+
+avante.Config.RagService                              *avante.Config.RagService*
+
+    Fields: ~
+        {enabled}  (boolean)  Enable the RAG service.
+        {url}      (string)   HTTP(S) base URL of the RAG service. Defaults to http://localhost:20250.
+        {runner}   ()
+
+
+avante.CoreConfig : avante.Config                            *avante.CoreConfig*
+
+
+avante.AutoSuggestionsProvider                  *avante.AutoSuggestionsProvider*
+
+    Type: ~
+        avante.ProviderName|fun(current_provider_name:avante.ProviderName):avante.ProviderName
+
+
+avante.Config                                                    *avante.Config*
+
+    Fields: ~
+        {debug}                           (boolean)
+        {log_level}                       (vim.log.levels)                          will keep requests and responses on the filesystem. Check the logs to find their paths
+        {memory_summary_provider?}        (avante.ProviderName)
+        {mode}                            (avante.Mode)                             Avante.nvim provides two interaction modes:
+                                                                                    - *agentic* (default): Uses AI tools to automatically generate and apply code changes
+                                                                                    - *legacy*: Uses the traditional planning method without automatic tool execution
+
+                                                                                    **When should you use legacy mode?**
+                                                                                    - If you prefer more control over what actions the AI takes
+                                                                                    - If you're concerned about security with automatic tool execution
+                                                                                    - If you want to manually review each step before applying changes
+                                                                                    - If you're working in a sensitive environment where automatic code changes aren't desired
+        {auto_suggestions_provider?}      (avante.AutoSuggestionsProvider)          WARNING: Since auto-suggestions are a high-frequency operation and therefore expensive,
+                                                                                    currently designating it as `copilot` provider is dangerous because: https://github.com/yetone/avante.nvim/issues/1048
+                                                                                    Of course, you can reduce the request frequency by increasing `suggestion.debounce`.
+                                                                                    A function is called for each suggestion with the current chat provider name and must return a provider name.
+                                                                                    By default, suggestions follow the current API provider or use auto_suggestions_acp_provider for ACP.
+        {auto_suggestions_acp_provider?}  (avante.ProviderName)                     API provider for inline code suggestions while an ACP agent handles chat requests.
+                                                                                    The default auto_suggestions_provider function reads this field when the current provider is in acp_providers.
+                                                                                    Set to an API provider name in providers (e.g. "ollama"); acp_providers configures the separate chat agents.
+                                                                                    Defaults to nil; when unset, ACP suggestions are skipped with a one-time warning.
+        {providers}                       (table<string,AvanteProvider>)           To add support for custom provider, follow the format below
+                                                                                   See https://github.com/avante-corp/avante.nvim/wiki#custom-providers for more details
+        {acp_providers}                   (table<string,AvanteACPProvider>)        Agent Client Protocol providers.  |avante-acp|
+        {provider?}                       (avante.ProviderName)
+                                                                                   Default provider on startup. An explicit :AvanteSwitchProvider --save choice takes precedence.
+                                                                                   If undefined, avante loads the last provider used.
+        {system_prompt?}                  (string|fun():string)
+                                                                                   "System" prompt. When specified as a function, it is evaluated every turn, for instance to update the list of MCP servers dynamically.
+                                                                                   Setting it as a function can be useful when depending on other lua modules, to avoid depending on loading order (for instance mcphub.nvim).
+                                                                                   ACP agents can accept this prompt in theory but support varies and avante doesn't support this feature yet
+                                                                                   WARNING: changing your system prompt can impact caching heavily
+        {override_prompt_dir}             (string|nil|fun():string)                 override_prompt_dir allows you to specify a directory containing your own custom prompt templates, which will override the built-in templates. This is useful if you want to maintain a set of custom prompts outside of your Neovim configuration.
+                                                                                   <lua
+                                                                                    -- Example: Override with prompts from a specific directory
+                                                                                    vim.g.avante = {
+                                                                                      override_prompt_dir = vim.fn.expand("~/.config/nvim/avante_prompts"),
+                                                                                    })
+
+                                                                                    -- Example: Override with prompts from a function (dynamic directory)
+                                                                                    vim.g.avante = {
+                                                                                      override_prompt_dir = function()
+                                                                                        -- Your logic to determine the prompt directory
+                                                                                        return vim.fn.expand("~/.config/nvim/my_dynamic_prompts")
+                                                                                      end,
+                                                                                    })
+                                                                                   <
+        {rules}                           (table)
+        {rag_service}                     (avante.Config.RagService)               RAG service configuration.
+
+        {web_search_engine}               (avante.Config.WebSearchEngine)          Web search configuration.
+        {behaviour}                       (avante.Config.Behaviour)                Behaviour and automation options.
+        {prompt_logger}                   (avante.Config.PromptLogger)             Prompt logging options.
+        {history}                         (avante.Config.History)                  Chat history storage options.
+        {windows}                         (avante.Config.Windows)
+        {disabled_tools}                  (string[])                               You can choose to disable tools by their names in case you want to avoid its usage (like Claude 3.7 overusing the python tool). For example: `{ "python" }`
+        {custom_tools}                    (AvanteLLMTool[]|fun():AvanteLLMTool[])
+
+
+avante.Mode                                                        *avante.Mode*
+
+    Type: ~
+        
+
+
+Tokenizer                                                            *Tokenizer*
+
+    Type: ~
+        
+
+
+AvanteConflictMappings                                  *AvanteConflictMappings*
+
+
+AvanteCloseFromInput                                      *AvanteCloseFromInput*
+
+    Type: ~
+        {normal:string|nil,insert:string|nil}
+
+
+AvanteToggleCodeWindowFromInput                *AvanteToggleCodeWindowFromInput*
+
+    Type: ~
+        {normal:string|nil,insert:string|nil}
+
+
+avante.Config.Windows                                    *avante.Config.Windows*
+
+
+AvantePosition                                                  *AvantePosition*
+
+    Type: ~
+        
+
+
+avante.Config.EditWindow                              *avante.Config.EditWindow*
+
+    Fields: ~
+        {height?}  (number)
+        {width?}   (number)
+
+
+AvanteInitialDiff                                            *AvanteInitialDiff*
+
+    Type: ~
+        
+
+
+AvanteConflictConfig                                      *AvanteConflictConfig*
+
+
+AvanteSelectionConfig                                    *AvanteSelectionConfig*
+     Allows selecting code or other data in a buffer and ask LLM questions about it or
+     to perform edits/transformations.
+
+    Fields: ~
+        {enabled}       (boolean)
+        {hint_display}  ()
+
+
+AvanteRepoMapConfig                                        *AvanteRepoMapConfig*
+
+
+AvanteFileSelectorConfig                              *AvanteFileSelectorConfig*
+
+
+avante.SelectorProvider                                *avante.SelectorProvider*
+
+    Type: ~
+        
+
+
+                                                 *avante-config.save_last_model*
+M.save_last_model({model_name}, {provider_name}, {save_provider?})
+     Function to save the last used model
+
+    Parameters: ~
+        {model_name}      (string|nil)
+        {provider_name}   (string)
+        {save_provider?}  (boolean)     Override the configured startup provider
+
+
+M.get_last_used_model({known_providers})     *avante-config.get_last_used_model*
+     Retrieves names of the last used model and provider. May remove saved config if it is deemed invalid
+
+    Parameters: ~
+        {known_providers}  (table<string,AvanteSupportedProvider>)
+
+    Returns: ~
+        (string|nil)   name
+        (string|nil)   name
+        (boolean|nil)  the configured startup provider
+
+    See: ~
+        |save_last_model|
+
+
+M.setup({opts})                                            *avante-config.setup*
+
+    Parameters: ~
+        {opts}  (table<string,any>|nil)  -- Optional table parameter for configuration settings
+
+
+M.override({opts})                                      *avante-config.override*
+
+    Parameters: ~
+        {opts}  (table<string,any>)
+
+
+M.support_paste_image()                      *avante-config.support_paste_image*
+
+
+M.get_window_width()                            *avante-config.get_window_width*
+
+
+M.get_provider_config({provider_name})       *avante-config.get_provider_config*
+    Get supported providers
+
+    Parameters: ~
+        {provider_name}  (avante.ProviderName)
+
+    Returns: ~
+        (AvanteSupportedProvider)
+
+
+==============================================================================
+Avante API                                                          *avante-api*
+
+A collection of functions to build your own avante experience.
+
+avante.ApiToggle                                              *avante.ApiToggle*
+
+    Fields: ~
+        {debug}  (ToggleBind.wrap)  @operator call(): boolean
+        {hint}   (ToggleBind.wrap)
+
+
+avante.Api                                                          *avante.Api*
+
+    Fields: ~
+        {toggle}  (avante.ApiToggle)
+
+
+M.switch_provider({provider_name}, {save_choice?})  *avante-api.switch_provider*
+
+    Parameters: ~
+        {provider_name}  (avante.ProviderName)  the provider to switch to
+        {save_choice?}   (boolean)              Persist the provider as the startup choice
+
+
+M.is_acp_provider()                                 *avante-api.is_acp_provider*
+    Whether the current provider uses ACP.
+
+    Returns: ~
+        (boolean)
+
+
+M.build({opts?})                                              *avante-api.build*
+    Command to install the necessary rust libraries
+    Defaults to download the libraries but passing `source=true` will force a local build via cargo
+    Blocking as it waits for cargo to finish
+
+    Parameters: ~
+        {opts?}  ({source?:boolean,version?:string})
+
+    Returns: ~
+        (vim.SystemCompleted)
+
+
+AskOptions                                                          *AskOptions*
+
+    Fields: ~
+        {question?}             (string)                       optional questions
+        {win?}                  (table<string,any>)            windows options similar to |nvim_open_win()|
+        {ask?}                  (boolean)
+        {floating?}             (boolean)                      whether to open a floating input to enter the question
+        {new_chat?}             (boolean)                      whether to open a new chat
+        {without_selection?}    (boolean)                      whether to open a new chat without selection
+        {sidebar_pre_render?}   (fun(sidebar:avante.Sidebar))
+        {sidebar_post_render?}  (fun(sidebar:avante.Sidebar))
+        {project_root?}         (string)                       optional project root
+        {show_logo?}            (boolean)                      whether to show the logo
+
+
+M.full_view_ask({opts?})                              *avante-api.full_view_ask*
+    Full view makes avante look like your typical terminal harness
+
+    Parameters: ~
+        {opts?}  (AskOptions)
+
+
+M.ask({opts?})                                                  *avante-api.ask*
+
+    Parameters: ~
+        {opts?}  (AskOptions|string)
+
+    Returns: ~
+        (boolean)
+
+
+M.edit({request?}, {line1?}, {line2?})                         *avante-api.edit*
+
+    Parameters: ~
+        {request?}  (string)
+        {line1?}    (integer)
+        {line2?}    (integer)
+
+
+M.get_suggestion()                                   *avante-api.get_suggestion*
+
+    Returns: ~
+        (avante.Suggestion|nil)
+
+
+M.refresh({opts?})                                          *avante-api.refresh*
+
+    Parameters: ~
+        {opts?}  (AskOptions)  @return false?
+
+
+M.focus({opts?})                                              *avante-api.focus*
+
+    Parameters: ~
+        {opts?}  (AskOptions)
+
+
+M.select_model({all?})                                 *avante-api.select_model*
+    Select a model from current provider (default) or all providers
+
+    Parameters: ~
+        {all?}  (boolean)  Saves the choice to stdpath("state")
+
+
+M.select_acp_model()                               *avante-api.select_acp_model*
+
+
+M.select_acp_mode()                                 *avante-api.select_acp_mode*
+
+
+M.select_acp_session({session_id?})              *avante-api.select_acp_session*
+    List the current ACP agent's sessions for this project, including ones started outside avante
+    (e.g. in the agent's CLI), and resume the selected one in the sidebar
+
+    Parameters: ~
+        {session_id?}  (avante.acp.SessionId)
+
+
+M.select_history()                                   *avante-api.select_history*
+
+
+M.add_buffer_files()                               *avante-api.add_buffer_files*
+
+
+M.add_selected_file()                             *avante-api.add_selected_file*
+
+
+M.remove_selected_file()                       *avante-api.remove_selected_file*
+
+
+M.stop()                                                       *avante-api.stop*
+
+
+==============================================================================
+Commands (:AvanteAsk,...)                                      *avante-commands*
+
+
+ Commands
+
+                                                     *:Avante*
+ :Avante resume
+         Open a picker for previous chat sessions.
+ :Avante toggle
+         Toggle the Avante sidebar.
+ :Avante claude login
+         Sign in to Claude Pro/Max in the browser (Linux/macOS).
+ :Avante claude logout
+         Remove Avante's locally stored Claude subscription credentials.
+ :Avante chatgpt login
+         Sign in to ChatGPT (browser or device code over SSH).
+ :Avante chatgpt logout
+         Revoke and remove Avante's stored ChatGPT credentials.
+ :Avante copilot login
+         Sign in to GitHub Copilot using a device code.
+ :Avante copilot logout
+         Remove Avante's local Copilot credentials (does not revoke GitHub access).
+ :Avante rag start
+         Start the configured RAG service and index the current project.
+ :Avante rag stop
+         Stop the configured RAG service.
+ :Avante rag status
+         Report whether the RAG service is healthy.
+ :Avante rag query [text...]
+         Query the current project. All text after query is used literally.
+         Without text, prompt for a query. Show the answer and source paths
+         in a Markdown scratch split. Example:
+>
+         :Avante rag query How does authentication work?
+<
+ :Avante acp modes
+         Switch ACP mode.
+ :Avante acp models
+         Switch ACP model.
+ :Avante acp sessions
+         List the current ACP agent's sessions for this project, including
+         ones started outside avante (e.g. in the agent's CLI), and resume
+         the selected one in the sidebar. Requires an ACP provider that
+         supports `session/list` and `session/load`.
+
+         Use :Avante --help, :Avante rag --help or :Avante acp --help for
+         generated help.
+
+                                                     *:AvanteAsk*
+ :AvanteAsk [question] [position=left|right|top|bottom] [ask=true|false]
+         Ask AI about your code. Example:
+>
+         :AvanteAsk position=right Refactor this function
+<
+
+                                                     *:AvanteChat*
+ :AvanteChat [args]
+         Start a chat session with AI about your codebase.
+
+                                                     *:AvanteChatNew*
+ :AvanteChatNew [args]
+         Start a new chat session.
+
+                                                     *:AvanteHistory*
+ :AvanteHistory
+         Deprecated alias for :Avante resume. Shows a deprecation warning.
+
+                                                     *:AvanteClear*
+ :AvanteClear [history|cache]
+         Clear the current chat history or Avante cache.
+
+                                                     *:AvanteBuild*
+ :AvanteBuild [source=true|false] [--version {version}]
+         Build dependencies for the project.
+         The release version defaults to lua/avante/version.lua.
+         Accepts versions with or without a leading v.
+         Use :AvanteBuild --help for generated help.
+
+                                                     *:AvanteEdit*
+ :[range]AvanteEdit [instruction]
+         Edit the selected code blocks or range.
+
+                                                     *:AvanteFocus*
+ :AvanteFocus
+         Switch focus to or from the sidebar.
+
+                                                     *:AvanteRefresh*
+ :AvanteRefresh
+         Refresh all Avante windows.
+
+                                                     *:AvanteStop*
+ :AvanteStop
+         Stop the current AI request.
+
+                                                     *:AvanteSwitchProvider*
+ :AvanteSwitchProvider [--save] [--acp {true|false}] [filter]
+         Switch AI provider. Pass `--save` to restore the choice on startup,
+         overriding the configured default provider. Without it, the switch
+         only affects the current session. ACP providers are included by default; pass `--acp false` to hide them.
+         An exact provider name switches immediately; other filters prefill the selector.
+
+                                                     *:AvanteShowRepoMap*
+ :AvanteShowRepoMap
+         Show the repository map for the project.
+
+                                                     *:AvanteToggle*
+ :AvanteToggle
+         Deprecated alias for :Avante toggle. Shows a deprecation warning.
+
+                                                     *:AvanteModels*
+ :AvanteModels [--all] [--no-cache] [--timeout {ms}] [query]
+         Show the model list, optionally querying all providers and overriding
+         the model-list timeout in milliseconds. Use --no-cache to fetch fresh
+         model lists instead of using cached results. The optional query
+         prefills the selector input. See |avante-api.select_model|
+         Use :AvanteModels --help for generated help.
+
+                                                     *:AvanteACPModels*
+ :AvanteACPModels
+         Deprecated alias for :Avante acp models. Shows a deprecation warning.
+
+                                                     *:AvanteACPModes*
+ :AvanteACPModes
+         Deprecated alias for :Avante acp modes. Shows a deprecation warning.
+
+
+M.setup()                                                *avante-commands.setup*
+    Register the top-level Avante command.
+
+
+==============================================================================
+Abstraction over vim.ui.select                              *avante-ui-selector*
+
+vim.ui.select-like with a few added features, for instance a default filter.
+Abstracts over the following UI selectors:
+- fzf-lua
+- snacks
+- telescope
+- mini.pick
+- native provider with fewer features
+
+avante.ui.SelectorItem                                  *avante.ui.SelectorItem*
+
+    Fields: ~
+        {id}     (string)
+        {title}  (string)
+
+
+avante.ui.SelectorOpts                                  *avante.ui.SelectorOpts*
+
+    Fields: ~
+        {provider}              (avante.SelectorProvider)
+        {title}                 (string)                      Prompt of the selector
+        {default_query}         (string|nil)                  Initial query entered in the selector
+        {items}                 (avante.ui.SelectorItem[])
+        {default_item_id}       (string|nil)                  only used in native selector, marks it with a specific character. Duplicate of selected_item_ids ?
+        {selected_item_ids}     (string[]|nil)
+        {provider_opts}         (table|nil)                   provider-specific (fzf-lua/snacks) options forwarded to the provider
+        {on_select}             (fun(item_ids:string[]|nil))
+        {get_preview_content?}  (fun(item_id:string):string)
+
+
+avante.ui.Selector : avante.ui.SelectorOpts                 *avante.ui.Selector*
+
+
+Selector:new({opts})                                    *avante-ui-selector:new*
+
+    Parameters: ~
+        {opts}  (avante.ui.SelectorOpts)
+
+    Returns: ~
+        (avante.ui.Selector)
+
+
+Selector:open()                                        *avante-ui-selector:open*
+
+
+==============================================================================
+Sidebar                                                         *avante-sidebar*
+
+ The 'sidebar' is made of several containers, each with its own 'Avante*' filetype that you can use to customize its behavior, e.g. "AvanteInput", "AvanteResult"...
+
+ Keymaps
+
+ Default keymaps are installed when `behaviour.auto_set_keymaps` is enabled.
+ If a mapping already exists, Avante leaves it to the user to configure.
+
+ Sidebar
+
+                                             *avante-sidebar-keymaps*
+ `A`             Apply all
+ `a`             Apply cursor
+ `r`             Retry user request
+ `e`             Edit user request
+ `<Tab>`         Switch windows
+ `<S-Tab>`       Reverse switch windows
+ `i`             Focus input
+ `d`             Remove file
+ `@`             Add file
+ `q`             Close sidebar
+ `<leader>aa`    Show sidebar
+ `<leader>at`    Toggle sidebar visibility
+ `<leader>ar`    Refresh sidebar
+ `<leader>af`    Switch sidebar focus
+ `]p`            Next prompt
+ `[p`            Previous prompt
+
+ Suggestion~
+
+                                          *avante-suggestion-keymaps*
+ `<leader>a?`    Select model
+ `<leader>an`    New ask
+ `<leader>ae`    Edit selected blocks
+ `<leader>aS`    Stop current AI request
+ `<leader>ah`    Select between chat histories
+ `<M-l>`         Accept suggestion
+ `<M-]>`         Next suggestion
+ `<M-[>`         Previous suggestion
+ `<C-]>`         Dismiss suggestion
+ `<leader>ad`    Toggle debug mode
+ `<leader>as`    Toggle suggestion display
+ `<leader>aR`    Toggle repository map
+
+ Files~
+
+                                               *avante-file-keymaps*
+ `<leader>ac`    Add current buffer to selected files
+ `<leader>aB`    Add all buffer files to selected files
+
+ Diff~
+
+                                               *avante-diff-keymaps*
+ `co`            Choose ours
+ `ct`            Choose theirs
+ `ca`            Choose all theirs
+ `cb`            Choose both
+ `cc`            Choose cursor
+ `]x`            Move to next conflict
+ `[x`            Move to previous conflict
+
+ Confirm~
+
+                                            *avante-confirm-keymaps*
+ `<C-w>f`        Focus confirm window
+ `c`             Confirm code
+ `r`             Confirm response
+ `i`             Confirm input
+
+avante.Sidebar                                                  *avante.Sidebar*
+
+    Fields: ~
+        {id}                         (integer)                                           This is avante's main view, a vertical column of several windows, most of the time:
+                                                                                         1. the result
+                                                                                         2. selected code
+                                                                                         3. user input
+        {augroup}                    (integer)
+        {code}                       (avante.CodeState)
+        {containers}                 (table<avante.SidebarContainerName,NuiSplit|nil>)
+        {file_selector}              (FileSelector)
+        {chat_history}               (avante.ChatHistory|nil)
+        {chat_history_project_root}  (string|nil)                                       Project owning the loaded history; keeps async saves in that project after buffer or cwd changes
+        {current_state}              (avante.GenerateState|nil)
+        {state_timer}                (table|nil)
+        {state_spinner_chars}        (string[])
+        {thinking_spinner_chars}     (string[])
+        {state_spinner_idx}          (integer)
+        {state_extmark_id}           (integer|nil)
+        {scroll}                     (boolean)
+        {input_hint_window}          (integer|nil)
+        {old_result_lines}           (avante.ui.Line[])
+        {token_count}                (integer|nil)
+        {acp_client}                 (avante.acp.ACPClient|nil)
+        {acp_client_generation}      (integer)                                          Bumped whenever the ACP client is dropped, so a connection still in flight is discarded
+        {pending_acp_import}         (avante.PendingAcpImport|nil)
+        {post_render?}               (fun(sidebar:avante.Sidebar))
+        {permission_handler}         (fun(id:string)|nil)
+        {permission_cancel_handler}  (fun()|nil)
+        {acp_last_auto_nav?}         (number)
+        {permission_button_options}  ({id:string,icon:string|nil,name:string}[]|nil)
+        {expanded_message_uuids}     (table<string,boolean>)
+        {tool_message_positions}     (table)
+
+
+avante.PendingAcpImport                                *avante.PendingAcpImport*
+
+    Fields: ~
+        {session_id}          (string)
+        {filename}            (string)                The chat the session is imported into
+        {created}             (boolean)               Whether the chat was created for this import
+        {resume_trigger}      ("automatic"|"manual")  Whether the import was restored from saved metadata or selected by the user
+        {previous_filename?}  (string)                Chat to return to if a newly created chat's session can't be loaded
+        {timestamp?}          (string)                Last activity time reported by session/list
+
+
+avante.CodeState                                              *avante.CodeState*
+
+    Fields: ~
+        {winid}      (integer)
+        {bufnr}      (integer)
+        {selection}  (avante.SelectionResult|nil)
+        {old_winhl}  (string|nil)
+        {win_width}  (integer|nil)
+
+
+Sidebar:new({id})                                           *avante-sidebar:new*
+
+    Parameters: ~
+        {id}  (integer)  the tabpage id retrieved from api.nvim_get_current_tabpage()
+
+    Returns: ~
+        (avante.Sidebar)
+
+
+Sidebar.place_sign_at_first_line()     *avante-sidebar.place_sign_at_first_line*
+
+
+Sidebar:delete_autocmds()                       *avante-sidebar:delete_autocmds*
+
+
+Sidebar:delete_containers()                   *avante-sidebar:delete_containers*
+
+
+Sidebar:reset()                                           *avante-sidebar:reset*
+
+
+SidebarOpenOptions : AskOptions                             *SidebarOpenOptions*
+
+    Fields: ~
+        {selection?}  (avante.SelectionResult)
+
+
+Sidebar:can_open({opts?})                              *avante-sidebar:can_open*
+
+    Parameters: ~
+        {opts?}  (AskOptions)
+
+    Returns: ~
+        (boolean)
+
+
+Sidebar:open({opts?})                                      *avante-sidebar:open*
+
+    Parameters: ~
+        {opts?}  (SidebarOpenOptions)
+
+    Returns: ~
+        (avante.Sidebar|false)
+
+
+Sidebar:setup_colors()                             *avante-sidebar:setup_colors*
+
+
+Sidebar:set_code_winhl()                         *avante-sidebar:set_code_winhl*
+
+
+Sidebar:recover_code_winhl()                 *avante-sidebar:recover_code_winhl*
+
+
+SidebarCloseOptions                                        *SidebarCloseOptions*
+
+    Fields: ~
+        {goto_code_win?}  (boolean)
+
+
+Sidebar:close({opts?})                                    *avante-sidebar:close*
+
+    Parameters: ~
+        {opts?}  (SidebarCloseOptions)
+
+
+Sidebar:shutdown()                                     *avante-sidebar:shutdown*
+
+
+Sidebar:focus()                                           *avante-sidebar:focus*
+
+    Returns: ~
+        (boolean)
+
+
+Sidebar:focus_input()                               *avante-sidebar:focus_input*
+
+
+Sidebar:is_open()                                       *avante-sidebar:is_open*
+    Checks if sidebar is visible/open
+
+    Returns: ~
+        (boolean)
+
+
+Sidebar:in_code_win()                               *avante-sidebar:in_code_win*
+
+
+Sidebar:toggle({opts})                                   *avante-sidebar:toggle*
+
+    Parameters: ~
+        {opts}  (AskOptions)
+
+    Returns: ~
+        (boolean)
+
+
+AvanteReplacementResult                                *AvanteReplacementResult*
+
+    Fields: ~
+        {content}                      (string)
+        {current_filepath?}            (string)
+        {is_searching}                 (boolean)
+        {is_replacing}                 (boolean)
+        {is_thinking}                  (boolean)
+        {waiting_for_breakline}        (boolean)
+        {last_search_tag_start_line}   (integer)
+        {last_replace_tag_start_line}  (integer)
+        {last_think_tag_start_line}    (integer)
+        {last_think_tag_end_line}      (integer)
+
+
+AvanteCodeSnippet                                            *AvanteCodeSnippet*
+
+    Fields: ~
+        {range}                       (integer[])
+        {content}                     (string)
+        {lang}                        (string)
+        {explanation}                 (string)
+        {start_line_in_response_buf}  (integer)
+        {end_line_in_response_buf}    (integer)
+        {filepath}                    (string)
+
+
+AvanteRespUserRequestBlock                          *AvanteRespUserRequestBlock*
+
+    Fields: ~
+        {start_line}  (number)  1-indexed
+        {end_line}    (number)  1-indexed
+        {content}     (string)
+
+
+                                 *avante-sidebar:get_current_user_request_block*
+Sidebar:get_current_user_request_block({position?})
+
+    Parameters: ~
+        {position?}  (integer)
+
+    Returns: ~
+        (AvanteRespUserRequestBlock|nil)
+
+
+                                *avante-sidebar:is_cursor_in_user_request_block*
+Sidebar:is_cursor_in_user_request_block()
+
+
+                              *avante-sidebar:get_current_tool_use_message_uuid*
+Sidebar:get_current_tool_use_message_uuid()
+
+
+AvanteCodeblock                                                *AvanteCodeblock*
+
+    Fields: ~
+        {start_line}  (integer)  1-indexed
+        {end_line}    (integer)  1-indexed
+        {lang}        (string)
+
+
+                                              *avante-sidebar:minimize_snippets*
+Sidebar:minimize_snippets({filepath}, {snippets})
+
+    Parameters: ~
+        {filepath}  (string)
+        {snippets}  (AvanteCodeSnippet[])
+
+    Returns: ~
+        (table<string,AvanteCodeSnippet[]>)
+
+
+Sidebar:retry_user_request()                 *avante-sidebar:retry_user_request*
+
+
+Sidebar:handle_expand_message()           *avante-sidebar:handle_expand_message*
+
+
+                                                  *avante-sidebar:render_header*
+Sidebar:render_header({winid}, {bufnr}, {hl}, {reverse_hl})
+    When include_model is set, in ACP mode, model will be rendered as "provider | mode | model"
+
+    Parameters: ~
+        {winid}       (integer)
+        {bufnr}       (integer)
+        {hl}          (string)
+        {reverse_hl}  (string)
+
+
+Sidebar:render_result_header()             *avante-sidebar:render_result_header*
+
+    See: ~
+        |render_header|
+
+
+Sidebar:render_input({ask?})                       *avante-sidebar:render_input*
+
+    Parameters: ~
+        {ask?}  (boolean)
+
+
+Sidebar:bind_expand_tool_use_key()     *avante-sidebar:bind_expand_tool_use_key*
+
+
+Sidebar:unbind_expand_tool_use_key() *avante-sidebar:unbind_expand_tool_use_key*
+
+
+Sidebar:bind_edit_user_request_key() *avante-sidebar:bind_edit_user_request_key*
+
+
+                                   *avante-sidebar:unbind_edit_user_request_key*
+Sidebar:unbind_edit_user_request_key()
+
+
+                                *avante-sidebar:render_tool_use_control_buttons*
+Sidebar:render_tool_use_control_buttons()
+
+
+Sidebar:bind_sidebar_keys({codeblocks})       *avante-sidebar:bind_sidebar_keys*
+
+    Parameters: ~
+        {codeblocks}  (AvanteCodeblock[])
+
+
+Sidebar:unbind_sidebar_keys()               *avante-sidebar:unbind_sidebar_keys*
+
+
+Sidebar:on_mount({opts})                               *avante-sidebar:on_mount*
+
+    Parameters: ~
+        {opts}  (AskOptions)
+
+
+                                            *avante-sidebar:get_split_candidate*
+Sidebar:get_split_candidate({container_name})
+     Given a desired container name, returns the window ID of the first valid container
+     situated above it in the sidebar's order.
+
+    Parameters: ~
+        {container_name}  (string)  The name of the container to start searching from.
+
+    Returns: ~
+        (integer|nil)  window ID of the previous valid container, or nil.
+
+
+Sidebar:switch_window_focus()               *avante-sidebar:switch_window_focus*
+
+
+                                        *avante-sidebar:setup_window_navigation*
+Sidebar:setup_window_navigation({container})
+    Sets up focus switching shortcuts for a sidebar component
+
+    Parameters: ~
+        {container}  (NuiSplit)
+
+
+Sidebar:resize()                                         *avante-sidebar:resize*
+
+
+Sidebar:render_logo()                               *avante-sidebar:render_logo*
+
+
+Sidebar:toggle_code_window()                 *avante-sidebar:toggle_code_window*
+
+
+Sidebar:initialize()                                 *avante-sidebar:initialize*
+     Initialize the sidebar instance.
+
+    Returns: ~
+        (avante.Sidebar)  Sidebar instance.
+
+
+Sidebar:is_focused_on_result()             *avante-sidebar:is_focused_on_result*
+
+
+Sidebar:get_sidebar_window({winid})          *avante-sidebar:get_sidebar_window*
+    Locates container object by its window ID
+
+    Parameters: ~
+        {winid}  (integer)
+
+    Returns: ~
+        (NuiSplit|nil)
+
+
+Sidebar:is_sidebar_winid({winid})              *avante-sidebar:is_sidebar_winid*
+    Checks if a window with given ID belongs to the sidebar
+
+    Parameters: ~
+        {winid}  (integer)
+
+    Returns: ~
+        (boolean)
+
+
+Sidebar:should_auto_scroll()                 *avante-sidebar:should_auto_scroll*
+
+    Returns: ~
+        (boolean)
+
+
+Sidebar:update_content({content}, {opts?})       *avante-sidebar:update_content*
+
+    Parameters: ~
+        {content}  (string)                                                                   concatenated content of the buffer
+        {opts?}    ({focus?:boolean,scroll?:boolean,backspace?:integer,callback?:fun():nil})  whether to focus the result view
+                                                                                              @return avante.Sidebar?
+
+
+Sidebar:get_layout()                                 *avante-sidebar:get_layout*
+
+
+                                             *avante-sidebar:_get_message_lines*
+Sidebar:_get_message_lines({ctx}, {message}, {messages}, {ignore_record_prefix})
+
+    Parameters: ~
+        {ctx}                   (table)
+        {message}               (avante.HistoryMessage)
+        {messages}              (avante.HistoryMessage[])
+        {ignore_record_prefix}  (boolean|nil)
+
+    Returns: ~
+        (avante.ui.Line[])
+
+
+                                              *avante-sidebar:get_message_lines*
+Sidebar:get_message_lines({ctx}, {message}, {messages}, {ignore_record_prefix})
+    Get formatted conversation lines
+
+    Parameters: ~
+        {ctx}                   (table)
+        {message}               (avante.HistoryMessage)
+        {messages}              (avante.HistoryMessage[])
+        {ignore_record_prefix}  (boolean|nil)
+
+    Returns: ~
+        (avante.ui.Line[])
+
+
+                                              *avante-sidebar:get_history_lines*
+Sidebar:get_history_lines({history}, {ignore_record_prefix})
+
+    Parameters: ~
+        {history}               (avante.ChatHistory)
+        {ignore_record_prefix}  (boolean|nil)
+
+    Returns: ~
+        (avante.ui.Line[])  @return table<string, [integer, integer]> tool_message_positions
+
+
+                                         *avante-sidebar.render_history_content*
+Sidebar.render_history_content({history})
+
+    Parameters: ~
+        {history}  (avante.ChatHistory)
+
+    Returns: ~
+        (string)
+
+
+                                    *avante-sidebar:update_content_with_history*
+Sidebar:update_content_with_history({filename?})
+
+    Parameters: ~
+        {filename?}  (string)
+
+
+Sidebar:reset_chat_history()                 *avante-sidebar:reset_chat_history*
+    Reset chat history and stop the ACP client.
+    The next ACP request starts a fresh agent process.
+
+
+                                 *avante-sidebar:get_content_between_separators*
+Sidebar:get_content_between_separators({position?})
+
+    Parameters: ~
+        {position?}  (integer)  @return string, integer
+
+
+Sidebar:clear_history()                           *avante-sidebar:clear_history*
+
+
+Sidebar:clear_state()                               *avante-sidebar:clear_state*
+
+
+Sidebar:render_state()                             *avante-sidebar:render_state*
+
+
+Sidebar:init_current_project()             *avante-sidebar:init_current_project*
+
+
+Sidebar:compact_history_messages()     *avante-sidebar:compact_history_messages*
+
+
+Sidebar:new_chat()                                     *avante-sidebar:new_chat*
+
+
+Sidebar:stop_acp_client()                       *avante-sidebar:stop_acp_client*
+    Stop the ACP client so the next request starts a fresh agent process.
+    A connection still in flight is discarded when it completes.
+
+
+Sidebar:resume_pending_acp_import()   *avante-sidebar:resume_pending_acp_import*
+    Reload an ACP session whose imported replay was interrupted before being saved.
+
+
+                                *avante-sidebar:switch_to_history_and_reconnect*
+Sidebar:switch_to_history_and_reconnect({filename?})
+    Show a chat history and reconnect the ACP agent for it
+
+    Parameters: ~
+        {filename?}  (string)  chat to show; defaults to the one already shown
+
+
+                                              *avante-sidebar:finish_acp_import*
+Sidebar:finish_acp_import({import}, {session_id}, {messages})
+
+    Parameters: ~
+        {import}      (avante.PendingAcpImport)
+        {session_id}  (string)
+        {messages}    (avante.HistoryMessage[])
+
+
+Sidebar:fail_acp_import({import}, {err})        *avante-sidebar:fail_acp_import*
+
+    Parameters: ~
+        {import}  (avante.PendingAcpImport)
+        {err}     (avante.acp.ACPError)
+
+
+                                        *avante-sidebar:discard_acp_import_chat*
+Sidebar:discard_acp_import_chat({import})
+    Delete the chat an import created, as long as nothing was added to it
+
+    Parameters: ~
+        {import}  (avante.PendingAcpImport)
+
+
+                                                   *avante-sidebar:save_history*
+Sidebar:save_history({history?}, {bufnr?}, {project_root?})
+
+    Parameters: ~
+        {history?}       (avante.ChatHistory)
+        {bufnr?}         (integer)
+        {project_root?}  (string)
+
+
+                                        *avante-sidebar:delete_history_messages*
+Sidebar:delete_history_messages({uuids})
+
+    Parameters: ~
+        {uuids}  (string[])
+
+
+                                                   *avante-sidebar:update_todos*
+Sidebar:update_todos({todos}, {history?}, {bufnr?}, {project_root?})
+
+    Parameters: ~
+        {todos}          (avante.TODO[])
+        {history?}       (avante.ChatHistory)
+        {bufnr?}         (integer)
+        {project_root?}  (string)
+
+
+                                           *avante-sidebar:add_history_messages*
+Sidebar:add_history_messages({messages}, {opts?})
+
+    Parameters: ~
+        {messages}  (avante.HistoryMessage|avante.HistoryMessage[])
+        {opts?}     ({eager_update?:boolean,history?:avante.ChatHistory,bufnr?:integer,project_root?:string})
+
+
+                                               *avante-sidebar:add_chat_history*
+Sidebar:add_chat_history({messages}, {options})
+
+    Parameters: ~
+        {messages}  (AvanteLLMMessage|AvanteLLMMessage[])
+        {options}   ({visible?:boolean})
+
+
+                                 *avante-sidebar:create_selected_code_container*
+Sidebar:create_selected_code_container()
+
+
+Sidebar:close_input_hint()                     *avante-sidebar:close_input_hint*
+
+
+Sidebar:get_input_float_window_row() *avante-sidebar:get_input_float_window_row*
+
+
+Sidebar:show_input_hint()                       *avante-sidebar:show_input_hint*
+
+
+Sidebar:close_selected_files_hint()   *avante-sidebar:close_selected_files_hint*
+
+
+Sidebar:show_selected_files_hint()     *avante-sidebar:show_selected_files_hint*
+
+
+                                            *avante-sidebar:reload_chat_history*
+Sidebar:reload_chat_history({filename?}, {project_root?})
+
+    Parameters: ~
+        {filename?}      (string)
+        {project_root?}  (string)
+
+
+                                   *avante-sidebar:get_history_messages_for_api*
+Sidebar:get_history_messages_for_api()
+
+    Returns: ~
+        (avante.HistoryMessage[])
+
+
+                                   *avante-sidebar:get_generate_prompts_options*
+Sidebar:get_generate_prompts_options({request}, {cb?})
+
+    Parameters: ~
+        {request}  (string)
+        {cb?}      (fun(opts:AvanteGeneratePromptsOptions):nil)
+
+
+Sidebar:submit_input()                             *avante-sidebar:submit_input*
+
+
+Sidebar:handle_submit({request})                  *avante-sidebar:handle_submit*
+
+    Parameters: ~
+        {request}  (string)
+
+
+Sidebar:initialize_token_count()         *avante-sidebar:initialize_token_count*
+
+
+Sidebar:create_input_container()         *avante-sidebar:create_input_container*
+
+
+Sidebar:set_input_value({value})                *avante-sidebar:set_input_value*
+
+    Parameters: ~
+        {value}  (string)
+
+
+Sidebar:get_input_value()                       *avante-sidebar:get_input_value*
+
+    Returns: ~
+        (string)
+
+
+                             *avante-sidebar:get_selected_code_container_height*
+Sidebar:get_selected_code_container_height()
+
+
+Sidebar:get_todos_container_height() *avante-sidebar:get_todos_container_height*
+
+
+                                    *avante-sidebar:get_result_container_height*
+Sidebar:get_result_container_height()
+
+
+Sidebar:get_result_container_width() *avante-sidebar:get_result_container_width*
+
+
+                                 *avante-sidebar:adjust_result_container_layout*
+Sidebar:adjust_result_container_layout()
+
+
+Sidebar:render({opts})                                   *avante-sidebar:render*
+
+    Parameters: ~
+        {opts}  (AskOptions)
+
+    Returns: ~
+        (avante.Sidebar)
+
+
+                            *avante-sidebar:get_selected_files_container_height*
+Sidebar:get_selected_files_container_height()
+
+
+                         *avante-sidebar:adjust_selected_files_container_layout*
+Sidebar:adjust_selected_files_container_layout()
+
+
+                          *avante-sidebar:adjust_selected_code_container_layout*
+Sidebar:adjust_selected_code_container_layout()
+
+
+                                  *avante-sidebar:adjust_todos_container_layout*
+Sidebar:adjust_todos_container_layout()
+
+
+                                *avante-sidebar:create_selected_files_container*
+Sidebar:create_selected_files_container()
+
+
+Sidebar:create_todos_container()         *avante-sidebar:create_todos_container*
+
+
+Sidebar:adjust_layout()                           *avante-sidebar:adjust_layout*
+
+
+==============================================================================
+Slash commands                                            *avante-slashcommands*
+
+Built-in slash commands available in the Avante input buffer.
+
+ Slash commands are triggered by typing `/` at the beginning of a chat
+ message. Commands with callbacks are handled locally by Avante; other
+ commands may rewrite the prompt before it is submitted.
+
+ - `/help`: show available commands
+ - `/init`: initialize AGENTS.md based on the current project
+ - `/clear`: clear chat history
+ - `/new`: start a new chat
+ - `/resume`: open a picker for previous chat sessions
+ - `/usage`: estimate the current context breakdown
+ - `/compact`: compact history messages
+ - `/model`: select model
+ - `/lines <start>-<end> <question>`: ask about specific lines
+ - `/commit`: generate a commit message
+
+avante.SlashCommands                                      *avante.SlashCommands*
+
+    Fields: ~
+        {get_builtin_commands}  (fun():AvanteSlashCommand[])
+
+
+M.get_builtin_commands()             *avante-slashcommands.get_builtin_commands*
+
+    Returns: ~
+        (AvanteSlashCommand[])
+
+
+==============================================================================
+avante completion sources                                    *avante-completion*
+
+
+ Avante provides nvim-cmp-compatible sources that can also be used with
+ blink.cmp through blink.compat.
+
+ Mentions, triggered with `@`:
+
+ - `@codebase`: enable project context and repository mapping
+ - `@diagnostics`: add diagnostics information
+ - `@file`: open file selector to add files to chat context
+ - `@quickfix`: add files from the quickfix list
+ - `@buffers`: add open buffers
+
+ For slash commands, triggered with `/`, see |*avante-slashcommands|.
+
+ Shortcuts, triggered with `#`, expand configured prompt templates:
+>lua
+   vim.g.avante = {
+     shortcuts = {
+       {
+         name = "refactor",
+         description = "Refactor code with best practices",
+         prompt = "Please refactor this code following best practices.",
+       },
+     },
+   }
+<
+
+
+mentions_source : cmp.Source                                   *mentions_source*
+
+    Fields: ~
+        {get_mentions}  (fun():AvanteMention[])
+
+
+MentionsSource:new({get_mentions})                       *avante-completion:new*
+
+    Parameters: ~
+        {get_mentions}  (fun():AvanteMention[])
+
+    Returns: ~
+        (mentions_source)
+
+
+MentionsSource:is_available()                   *avante-completion:is_available*
+     Available for "AvanteInput" and "AvantePromptInput" filetypes
+
+
+                                  *avante-completion.get_position_encoding_kind*
+MentionsSource.get_position_encoding_kind()
+
+
+                                      *avante-completion:get_trigger_characters*
+MentionsSource:get_trigger_characters()
+
+
+MentionsSource:get_keyword_pattern()     *avante-completion:get_keyword_pattern*
+
+
+MentionsSource:complete({params}, {callback})       *avante-completion:complete*
+
+    Parameters: ~
+        {params}    (cmp.SourceCompletionApiParams)
+        {callback}  (fun(response:lsp.CompletionResponse|nil))
+
+    Returns: ~
+        (nil)
+
+
+                                                     *avante-completion:execute*
+MentionsSource:execute({completion_item}, {callback})
+
+    Parameters: ~
+        {completion_item}  (lsp.CompletionItem)
+        {callback}         (fun(response:{behavior:number}))
+
+
+==============================================================================
+avante RAG service                                          *avante-rag-service*
+
+
+ The Retrieval-Augmented Generation (RAG) vante service provides additional project context for AI responses.
+ It is a python chromadb-based server supports several providers like openai, ollama and so on.
+ When enabled, avante will automatically launch the service on your current project (It is disabled by default).
+ The service will scan in the background your project such that you can query it later.
+
+ You can list the provider by running `avante-rag-service --help`.
+ The service config
+>
+   vim.g.avante = {
+     rag_service = {
+       enabled = false,
+       url = "http://localhost:20250",
+       runner = "docker",
+       llm = {
+         provider = "openai",
+         endpoint = "https://api.openai.com/v1",
+         api_key = "OPENAI_API_KEY",
+         model = "gpt-4o-mini",
+         extra = nil,
+       },
+       embed = {
+         provider = "openai",
+         endpoint = "https://api.openai.com/v1",
+         api_key = "OPENAI_API_KEY",
+         model = "text-embedding-3-large",
+         extra = nil,
+       },
+     },
+   })
+<
+
+ The RAG service lives in py/rag-service and be run via `uv run`.
+ `nix build .#ragService` will also give you the "avante-rag-service" executable.
+ Set `runner = "native"` to use the native runner, which expects `avante-rag-service` in `PATH`.
+
+ `runner` also accepts a function receiving the merged RagService configuration.
+ Start the service asynchronously at the configured `url` and return; Avante polls readiness.
+ API key fields remain environment-variable names; custom runners validate their own credentials.
+ Custom runners use local file URIs. Stopping uses the existing process lookup for
+ `/tmp/avante-rag-service`, so include that data path in the process arguments.
+>
+   require("avante").setup({
+     rag_service = {
+       runner = function(config)
+         local port = require("avante.rag_service").get_rag_service_port()
+         vim.system({ "avante-rag-service", "/tmp/avante-rag-service", "--port", tostring(port),
+           "--llm-provider", config.llm.provider, "--embed-provider", config.embed.provider },
+           { detach = true })
+       end,
+     },
+   })
+<
+
+ You can change the list of ignored files in the "$XDG_CONFIG_HOME/avante/rag-ignore" file.
+
+ OUTDATED DOCKER SPECIFIC COMMENTS:
+ there was a docker build that is now outdated. It could be fixed if someone needs it
+ Docker mounts the home directory read-only into the service container.
+ `host_mount`, `image`, and `docker_extra_args` are deprecated; remove them from your config.
+ Existing values remain supported during the deprecation period.
+ After changing RAG configuration, remove the old container so the new configuration is used:
+>
+   docker rm -fv avante-rag-service
+<
+ `url` is the HTTP(S) base URL used for requests. Its port is used when launching the service.
+ Without an explicit port, HTTP uses 80 and HTTPS uses 443.
+
+M.run_rag_service()                         *avante-rag-service.run_rag_service*
+    Starts the rag service if not already running
+     and loads the current project into it
+
+    See: ~
+        |launch_rag_service|
+
+
+M.get_rag_service_url()                 *avante-rag-service.get_rag_service_url*
+    Return vim.g.avante.rag_service.url without trailing slashes, defaulting to http://localhost:20250.
+
+    Returns: ~
+        (string)
+
+
+M.get_rag_service_port()               *avante-rag-service.get_rag_service_port*
+    Return the URL port, or the standard HTTP/HTTPS port when omitted.
+
+    Returns: ~
+        (integer)
+
+
+M.get_data_path()                             *avante-rag-service.get_data_path*
+
+
+M.get_rag_service_runner()           *avante-rag-service.get_rag_service_runner*
+
+
+avante.RagServiceDockerOptions                  *avante.RagServiceDockerOptions*
+
+    Fields: ~
+        {host_mount?}         (string)  Host path mounted read-only at /host.
+        {docker_extra_args?}  (string)  Extra arguments passed to docker run.
+
+
+M.start_docker({config}, {opts?})              *avante-rag-service.start_docker*
+    Start the RAG service via Docker. Explicit options override deprecated config values.
+
+    Parameters: ~
+        {config}  (avante.Config.RagService)
+        {opts?}   (avante.RagServiceDockerOptions)  Defaults to legacy config values, then HOME and no extra arguments.
+
+
+M.start_native({config})                       *avante-rag-service.start_native*
+    Start the RAG service using the avante-rag-service executable in PATH.
+
+    Parameters: ~
+        {config}  (avante.Config.RagService)
+
+
+M.launch_rag_service()                   *avante-rag-service.launch_rag_service*
+    Attempts to start the service regardless of its current status.
+    Call `M.run_rag_service` to also poll readiness and register the project.
+
+    See: ~
+        |M.run_rag_service|
+
+
+M.stop_rag_service()                       *avante-rag-service.stop_rag_service*
+     Stop the service. It is not reliable at the moment so you might need to kill
+     the process yourself
+
+
+M.get_scheme({uri})                              *avante-rag-service.get_scheme*
+     http or https
+
+    Parameters: ~
+        {uri}  (string)
+
+    Returns: ~
+        (string)
+
+
+M.to_container_uri({uri})                  *avante-rag-service.to_container_uri*
+    Transforms URI when used with docker
+
+    Parameters: ~
+        {uri}  (string)
+
+    Returns: ~
+        (string)
+
+
+M.to_local_uri({uri})                          *avante-rag-service.to_local_uri*
+    Transforms URI when used with docker
+
+    Parameters: ~
+        {uri}  (string)
+
+    Returns: ~
+        (string)
+
+
+M.is_ready()                                       *avante-rag-service.is_ready*
+    Checks http code when contacting server's /api/health
+
+    Returns: ~
+        (boolean)
+
+
+AvanteRagServiceAddResourceResponse        *AvanteRagServiceAddResourceResponse*
+
+    Fields: ~
+        {status}   (string)
+        {message}  (string)
+
+
+M.add_resource({uri})                          *avante-rag-service.add_resource*
+    Add resource to database
+
+    Parameters: ~
+        {uri}  (string)  CAREFUL: it is trailing slash sensitive (e.g. "file:///toto/")
+
+    Returns: ~
+        (nil)
+
+
+M.remove_resource()                         *avante-rag-service.remove_resource*
+
+
+AvanteRagServiceRetrieveSource                  *AvanteRagServiceRetrieveSource*
+
+    Fields: ~
+        {uri}      (string)
+        {content}  (string)
+
+
+AvanteRagServiceRetrieveResponse              *AvanteRagServiceRetrieveResponse*
+
+    Fields: ~
+        {response}  (string)
+        {sources}   (AvanteRagServiceRetrieveSource[])
+
+
+M.retrieve({base_uri}, {query}, {on_complete})     *avante-rag-service.retrieve*
+
+    Parameters: ~
+        {base_uri}     (string)                                                               e.g. "file:///home/USER/plugins/avante.nvim/"
+        {query}        (string)                                                               Your question e.g., "What's the average life expectancy in Ireland ?"
+        {on_complete}  (fun(resp:AvanteRagServiceRetrieveResponse|nil,error:string|nil):nil)
+
+
+AvanteRagServiceIndexingStatusSummary    *AvanteRagServiceIndexingStatusSummary*
+
+    Fields: ~
+        {indexing}   (integer)
+        {completed}  (integer)
+        {failed}     (integer)
+
+
+AvanteRagServiceIndexingStatusResponse  *AvanteRagServiceIndexingStatusResponse*
+
+    Fields: ~
+        {uri}             (string)
+        {is_watched}      (boolean)
+        {total_files}     (integer)
+        {status_summary}  (AvanteRagServiceIndexingStatusSummary)
+
+
+M.indexing_status({uri})                    *avante-rag-service.indexing_status*
+
+    Parameters: ~
+        {uri}  (string)  e.g. "file:///home/USER/my-documentation"
+
+    Returns: ~
+        (AvanteRagServiceIndexingStatusResponse|nil)
+
+
+AvanteRagServiceResource                              *AvanteRagServiceResource*
+
+    Fields: ~
+        {name}                 (string)
+        {uri}                  (string)
+        {type}                 (string)
+        {status}               (string)
+        {indexing_status}      (string)
+        {created_at}           (string)
+        {indexing_started_at}  (string|nil)
+        {last_indexed_at}      (string|nil)
+
+
+AvanteRagServiceResourceListResponse      *AvanteRagServiceResourceListResponse*
+
+    Fields: ~
+        {resources}    (AvanteRagServiceResource[])
+        {total_count}  (number)
+
+
+M.get_resources()                             *avante-rag-service.get_resources*
+
+    Returns: ~
+        (AvanteRagServiceResourceListResponse|nil)
+
+
+==============================================================================
+Render LLM conversation                                 *avante-messages-render*
+
+Takes user and agent messages from history and render them differently depending on their type
+(tool output, text diff, ...).
+
+                                     *avante-messages-render.tool_logs_to_lines*
+M.tool_logs_to_lines({tool_name}, {logs})
+    Converts logs generated by a tool during execution into format suitable for UI
+
+    Parameters: ~
+        {tool_name}  (string)
+        {logs}       (string[])
+
+    Returns: ~
+        (avante.ui.Line[])
+
+
+                                         *avante-messages-render.get_diff_lines*
+M.get_diff_lines({old_str}, {new_str}, {decoration?}, {truncate?})
+
+    Parameters: ~
+        {old_str}      (string)
+        {new_str}      (string)
+        {decoration?}  (string)
+        {truncate?}    (boolean)
+
+    Returns: ~
+        (avante.ui.Line[])
+
+
+                                      *avante-messages-render.get_content_lines*
+M.get_content_lines({content}, {decoration}, {truncate})
+
+    Parameters: ~
+        {content}     (any)
+        {decoration}  (string|nil)
+        {truncate}    (boolean|nil)
+
+    Returns: ~
+        (avante.ui.Line[])
+
+
+                                  *avante-messages-render.get_tool_display_name*
+M.get_tool_display_name({message})
+
+    Parameters: ~
+        {message}  (avante.HistoryMessage)
+
+    Returns: ~
+        (string)      tool_name
+        (string|nil)  error
+
+
+                                       *avante-messages-render.message_to_lines*
+M.message_to_lines({message}, {messages}, {expanded})
+    Converts a message into representation suitable for UI
+
+    Parameters: ~
+        {message}   (avante.HistoryMessage)
+        {messages}  (avante.HistoryMessage[])
+        {expanded}  (boolean|nil)
+
+    Returns: ~
+        (avante.ui.Line[])
+
+
+                                        *avante-messages-render.message_to_text*
+M.message_to_text({message}, {messages})
+    Converts a message into text representation
+
+    Parameters: ~
+        {message}   (avante.HistoryMessage)
+        {messages}  (avante.HistoryMessage[])
+
+    Returns: ~
+        (string)
+
+
+==============================================================================
+Stream manager                                                      *avante-llm*
+
+A central module of avante in charge of coordinating other modules to submit information and handle the stream.
+
+                                                                 *avante-upload*
+An LLM accepts text or often images. Some providers exceptionally accepts other formats
+like pdfs for openai.
+Avante warns you when it does not support sending a type of file
+
+avante.LLM                                                          *avante.LLM*
+
+
+                                                   *avante-llm.summarize_memory*
+M.summarize_memory({prev_memory}, {history_messages}, {cb})
+
+    Parameters: ~
+        {prev_memory}       (string|nil)
+        {history_messages}  (avante.HistoryMessage[])
+        {cb}                (fun(memory:avante.ChatMemory|nil,failure?:AvanteLLMStopCallbackOptions):nil)
+
+
+M.generate_todos({user_input}, {cb})                 *avante-llm.generate_todos*
+
+    Parameters: ~
+        {user_input}  (string)
+        {cb}          (fun(error:string|nil):nil)
+
+
+avante.AgentLoopOptions                                *avante.AgentLoopOptions*
+
+    Fields: ~
+        {system_prompt}     (string)
+        {user_input}        (string)
+        {tools}             (AvanteLLMTool[])
+        {on_complete}       (fun(error:string|nil):nil)
+        {session_ctx?}      (avante.SessionContext)
+        {on_tool_log?}      (fun(tool_id:string,tool_name:string,log:string,state:AvanteLLMToolUseState):nil)
+        {on_start?}         (fun():nil)
+        {on_chunk?}         (fun(chunk:string):nil)
+        {on_messages_add?}  (fun(messages:avante.HistoryMessage[]):nil)
+
+
+M.agent_loop({opts})                                     *avante-llm.agent_loop*
+
+    Parameters: ~
+        {opts}  (avante.AgentLoopOptions)
+
+
+M.generate_prompts({opts})                         *avante-llm.generate_prompts*
+
+    Parameters: ~
+        {opts}  (AvanteGeneratePromptsOptions)
+
+    Returns: ~
+        (AvantePromptOptions)
+
+
+M.calculate_tokens({opts})                         *avante-llm.calculate_tokens*
+
+    Parameters: ~
+        {opts}  (AvanteGeneratePromptsOptions)
+
+    Returns: ~
+        (integer)
+
+
+M.request({opts})                                           *avante-llm.request*
+
+    Parameters: ~
+        {opts}  (avante.LLMRequestOpts)  @return table?
+
+
+                                     *avante-llm._load_acp_session_and_continue*
+M._load_acp_session_and_continue({opts}, {acp_client}, {session_id})
+
+    Parameters: ~
+        {opts}        (AvanteLLMStreamOptions)
+        {acp_client}  (avante.acp.ACPClient)
+        {session_id}  (string)
+
+
+M.stream({opts})                                             *avante-llm.stream*
+
+    Parameters: ~
+        {opts}  (AvanteLLMStreamOptions)
+
+
+M.cancel_inflight_request()                 *avante-llm.cancel_inflight_request*
+
+
+==============================================================================
+avante tools                                                      *avante-tools*
+
+
+ Agentic mode enables tool use. If a model does not support tools, disable
+ them for that provider with:
+>lua
+   vim.g.avante = {
+     providers = {
+       claude = {
+         disable_tools = true,
+       },
+     },
+   })
+<
+
+You can see enabled tools with:
+
+>lua
+   vim.print(require'avante.llm_tools'.get_tool_names())
+<
+
+See |avante-custom-tools| on how to add your own tools.
+
+Keenable web search is enabled by default and works without an API key.
+Disable it via `disabled_tools = { "web_search_keenable" }`.
+Other search tools can be enabled via `custom_tools`.
+
+You can disable tools like this:
+>lua
+  vim.g.avante = {
+   disabled_tools = { "run_python" }
+  }
+<
+
+                                                         *avante-tools-builtins*
+ Built-in tool names include:
+>
+   dispatch_agent, glob, rag_search, run_python, git_diff, git_commit, ls, grep,
+   delete_tool_use_messages, read_todos, write_todos, read_file_toplevel_symbols,
+   str_replace, view, write_to_file, insert, undo_edit, read_global_file,
+   write_global_file, move_path, copy_path, delete_path, create_dir, think,
+   get_diagnostics, bash, attempt_completion, edit_file, web_search_keenable, fetch,
+   read_definitions
+<
+
+
+==============================================================================
+Custom tools                                               *avante-custom-tools*
+
+Custom tools can run shell commands, scripts, or Lua functions
+
+>lua
+   vim.g.avante = {
+     custom_tools = {
+       -- adds a builtin (but disabled by default) web search_google tool
+       require'avante.llm_tools.web_search'.web_search_google,
+       -- Here's an example of a custom tool that runs Go unit tests:
+       {
+         name = "run_go_tests",
+         description = "Run Go unit tests and return results",
+         param = {
+           type = "table",
+           fields = {
+             {
+               name = "target",
+               description = "Package or directory to test",
+               type = "string",
+               optional = true,
+             },
+           },
+         },
+         returns = {
+           {
+             name = "result",
+             description = "Test output",
+             type = "string",
+           },
+         },
+         func = function(params)
+           local target = params.target or "./..."
+           return vim.system({ "go", "test", "-v", target }, { text = true }):wait().stdout
+         end,
+       },
+     },
+   }
+<
+
+M.read_file_toplevel_symbols()  *avante-custom-tools.read_file_toplevel_symbols*
+    Read the top-level symbols of a file in current project scope.
+    It can be used to extract information about functions, types, constants, and other symbols that are defined at the top level of a file.
+
+
+M.str_replace_editor()                  *avante-custom-tools.str_replace_editor*
+
+
+                               *avante-custom-tools.str_replace_based_edit_tool*
+M.str_replace_based_edit_tool()
+
+
+M.read_global_file()                      *avante-custom-tools.read_global_file*
+    Read the contents of a file in the global scope if the file content is not already in context
+
+
+M.write_global_file()                    *avante-custom-tools.write_global_file*
+
+
+M.move_path()                                    *avante-custom-tools.move_path*
+
+
+M.copy_path()                                    *avante-custom-tools.copy_path*
+
+
+M.delete_path()                                *avante-custom-tools.delete_path*
+
+
+M.create_dir()                                  *avante-custom-tools.create_dir*
+
+
+M.fetch()                                            *avante-custom-tools.fetch*
+    Fetch markdown from a url using our rust libraries
+
+
+M.git_diff()                                      *avante-custom-tools.git_diff*
+
+
+M.git_commit()                                  *avante-custom-tools.git_commit*
+
+
+M.rag_search()                                  *avante-custom-tools.rag_search*
+
+
+M.python()                                          *avante-custom-tools.python*
+    Runs python code via docker.
+    Default container is python:3.14-slim-bookworm
+
+
+M.get_tools({user_input}, {history_messages})    *avante-custom-tools.get_tools*
+
+    Parameters: ~
+        {user_input}        (string)
+        {history_messages}  (AvanteLLMMessage[])
+
+    Returns: ~
+        (AvanteLLMTool[])
+
+
+M.get_tool_names()                          *avante-custom-tools.get_tool_names*
+    @brief Get all active tools' names
+
+    Returns: ~
+        (string[])
+
+
+M._tools                                                              *M._tools*
+
+    Type: ~
+        (AvanteLLMTool[])
+
+
+avante.ProcessToolUseOpts                            *avante.ProcessToolUseOpts*
+
+    Fields: ~
+        {session_ctx}          (avante.SessionContext)
+        {on_log?}              (fun(tool_id:string,tool_name:string,log:string,state:AvanteLLMToolUseState):nil)
+        {set_tool_use_store?}  (fun(tool_id:string,key:string,value:any):nil)
+        {on_complete?}         (fun(result:string|nil,error:string|nil):nil)
+        {is_cancelled?}        (fun():boolean)
+        {streaming?}           (boolean)
+        {tool_use_id?}         (string)
+
+
+                                          *avante-custom-tools.process_tool_use*
+M.process_tool_use({tools}, {tool_use}, {opts})
+
+    Parameters: ~
+        {tools}     (AvanteLLMTool[])
+        {tool_use}  (AvanteLLMToolUse)
+        {opts}      (avante.ProcessToolUseOpts)
+
+    Returns: ~
+        (string|nil)  result
+        (string|nil)  error
+
+
+M.stringify_tool_use({tool_use})        *avante-custom-tools.stringify_tool_use*
+
+    Parameters: ~
+        {tool_use}  (AvanteLLMToolUse)
+
+    Returns: ~
+        (string)
+
+
+==============================================================================
+Avante bash                                                  *avante-tools-bash*
+
+avante.tools.bash : AvanteLLMTool                            *avante.tools.bash*
+
+
+M.get_description()                          *avante-tools-bash.get_description*
+
+
+M.param                                                                *M.param*
+
+    Type: ~
+        (AvanteLLMToolParam)
+
+
+M.returns                                                            *M.returns*
+
+    Type: ~
+        (AvanteLLMToolReturn[])
+
+
+M.func()                                                *avante-tools-bash.func*
+
+
+==============================================================================
+Web search tools                                       *avante-tools-web-search*
+
+<
+  vim.g.avante = {
+    web_search_engine = {
+      proxy = nil,
+    },
+  }
+>
+
+ Supported providers and environment variables:
+
+ - Tavily: `TAVILY_API_KEY`
+ - SerpApi: `SERPAPI_API_KEY`
+ - SearchAPI: `SEARCHAPI_API_KEY`
+ - Google: `GOOGLE_SEARCH_API_KEY` and `GOOGLE_SEARCH_ENGINE_ID`
+ - Kagi: `KAGI_API_KEY`
+ - Brave Search: `BRAVE_API_KEY`
+ - Firecrawl: `FIRECRAWL_API_KEY`
+ - Context.dev: `CONTEXT_DEV_API_KEY` (Highlights enabled)
+ - Serply: `SERPLY_API_KEY`
+ - Outcrawl: `OUTCRAWL_API_KEY`
+ - Sofya: `SOFYA_API_KEY`
+ - SpecStream: `SPECSTREAM_API_KEY`
+ - SearXNG: `SEARXNG_API_URL`
+ - Keenable: `KEENABLE_API_KEY` (optional; the public endpoint works without a key)
+ - Parallel: `PARALLEL_API_KEY`
+
+WebSearchProviderName                                    *WebSearchProviderName*
+
+    Variants: ~
+        ("tavily")
+        ("serpapi")
+        ("searchapi")
+        ("google")
+        ("kagi")
+        ("brave")
+        ("firecrawl")
+        ("context")
+        ("serply")
+        ("outcrawl")
+        ("sofya")
+        ("specstream")
+        ("searxng")
+        ("keenable")
+        ("parallel")
+
+
+WebSearchResponseFormatter                          *WebSearchResponseFormatter*
+
+    Type: ~
+        fun(body:table):
+
+
+==============================================================================
+Custom prompts                                                  *avante-prompts*
+
+
+ Avante uses different prompts for planning, editing, suggesting, and
+ agentic flows. You can set a global prompt:
+>lua
+   vim.g.avante = {
+     system_prompt = "MY CUSTOM SYSTEM PROMPT",
+   }
+<
+
+By default Avante reads `avante.md` from the project root as
+project-specific instructions. Change the filename with:
+>lua
+   vim.g.avante = {
+     instructions_file = "avante.md",
+   }
+<
+
+Project prompt rules
+
+Avante can load `*.avanterules` files from a project. Configure rule
+ directories:
+>lua
+   vim.g.avante = {
+     rules = {
+       project_dir = ".avante/rules",
+       global_dir = "~/.config/avante/rules",
+     },
+   })
+<
+
+ Rule loading priority:
+
+ 1. `rules.project_dir`
+ 2. `rules.global_dir`
+ 3. Project root
+
+ Rules are jinja templates that can include other files.
+
+ Example files:
+
+ - `typescript.planning.avanterules`
+ - `snippets.editing.avanterules`
+ - `suggesting.avanterules`
+
+ `*.avanterules` files are Jinja templates rendered with minijinja.
+
+ avante can override the prompt directory:
+>lua
+   vim.g.avante = {
+     override_prompt_dir = vim.fn.expand("~/.config/nvim/avante_prompts"),
+   }
+<
+
+
+M.get_agents_rules_prompt()             *avante-prompts.get_agents_rules_prompt*
+     Returns the content of the first file found in the list:
+     - AGENTS.md
+     - CLAUDE.md
+     - OPENCODE.md
+     - .cursorrules
+     - .windsurfrules
+     - .github/copilot-instructions.md
+
+    Returns: ~
+        (string|nil)
+
+
+                                        *avante-prompts.get_cursor_rules_prompt*
+M.get_cursor_rules_prompt({selected_files})
+    Load rules in *.cursor/rules*
+
+    Parameters: ~
+        {selected_files}  (AvanteSelectedFile[])
+
+    Returns: ~
+        (string|nil)
+
+
+==============================================================================
+avante utilities                                                  *avante-utils*
+
+Contains basic utilities used across the codebase, notably the notification system and logging methods
+
+avante.utils : LazyUtilCore                                       *avante.utils*
+
+    Fields: ~
+        {tokens}       (avante.utils.tokens)
+        {root}         (avante.utils.root)
+        {filesystem}   (avante.utils.filesystem)
+        {environment}  (avante.utils.environment)
+        {lsp}          (avante.utils.lsp)
+        {logger}       (avante.utils.promptLogger)
+
+
+M.has({plugin})                                               *avante-utils.has*
+    Check if a plugin is installed
+
+    Parameters: ~
+        {plugin}  (string)
+
+    Returns: ~
+        (boolean)
+
+
+M.is_win()                                                 *avante-utils.is_win*
+
+
+M.get_os_name()                                       *avante-utils.get_os_name*
+    @return "linux" | "darwin" | "windows"
+
+
+M.get_system_info()                               *avante-utils.get_system_info*
+    Returns a string for the prompt:
+     - uname
+     - SHELL / LANG / date
+     - project root
+     - whether it's a git repo
+
+    Returns: ~
+        (string)
+
+
+M.shell_run()                                           *avante-utils.shell_run*
+
+    Returns: ~
+        ({stdout:string,code:integer})
+
+
+                                                  *avante-utils.shell_run_async*
+M.shell_run_async({on_complete}, {cwd?}, {timeout?})
+
+    Parameters: ~
+        {on_complete}  (fun(output:string,code:integer))
+        {cwd?}         (string)
+        {timeout?}     (integer)                          Timeout in milliseconds
+
+
+_ToggleSet                                                          *_ToggleSet*
+
+    Type: ~
+        fun(state:boolean):nil
+
+
+_ToggleGet                                                          *_ToggleGet*
+
+    Type: ~
+        fun():boolean
+
+
+ToggleBind                                                          *ToggleBind*
+
+
+    Fields: ~
+        {name}  (string)
+        {set}   (_ToggleSet)
+        {get}   (_ToggleGet)
+
+
+ToggleBind.wrap : ToggleBind                                   *ToggleBind.wrap*
+
+
+
+M.toggle_wrap({toggle})                               *avante-utils.toggle_wrap*
+
+    Parameters: ~
+        {toggle}  (ToggleBind)
+
+    Returns: ~
+        (ToggleBind.wrap)
+
+
+M.safe_keymap_set({mode}, {lhs}, {rhs}, {opts?})  *avante-utils.safe_keymap_set*
+
+    Parameters: ~
+        {mode}   (string|string[])      Mode short-name, see |nvim_set_keymap()|.
+                                                                    Can also be list of modes to create mapping on multiple modes.
+        {lhs}    (string)               Left-hand side |{lhs}| of the mapping.
+        {rhs}    (string|function)      Right-hand side |{rhs}| of the mapping, can be a Lua function.
+
+        {opts?}  (vim.keymap.set.Opts)
+
+
+M.trim({str}, {opts?})                                       *avante-utils.trim*
+
+    Parameters: ~
+        {str}    (string)
+        {opts?}  ({suffix?:string,prefix?:string})
+
+    Returns: ~
+        (string)
+
+
+M.in_visual_mode()                                 *avante-utils.in_visual_mode*
+
+    Returns: ~
+        (boolean)
+
+
+M.get_visual_selection_and_range() *avante-utils.get_visual_selection_and_range*
+    Get the selected content and range in Visual mode
+
+    Returns: ~
+        (avante.SelectionResult|nil)  content and range
+
+
+M.get_buf_lines()                                   *avante-utils.get_buf_lines*
+
+    Returns: ~
+        (string[])
+
+
+M.get_cursor_pos()                                 *avante-utils.get_cursor_pos*
+    @return integer, integer
+    @diagnostic disable-next-line: redundant-return-value
+
+
+M.is_valid_buf()                                     *avante-utils.is_valid_buf*
+
+    Returns: ~
+        (boolean)
+
+
+M.is_valid_container()                         *avante-utils.is_valid_container*
+
+    Returns: ~
+        (boolean)
+
+
+M.get_hl()                                                 *avante-utils.get_hl*
+
+    Returns: ~
+        (vim.api.keyset.get_hl_info)
+
+
+M.notify({msg}, {opts?})                                   *avante-utils.notify*
+
+    Parameters: ~
+        {msg}    (string|string[])
+        {opts?}  (LazyNotifyOpts)
+
+    Returns: ~
+        (nil)
+
+
+M.error({msg}, {opts?})                                     *avante-utils.error*
+
+    Parameters: ~
+        {msg}    (string|string[])
+        {opts?}  (LazyNotifyOpts)
+
+
+M.info({msg}, {opts?})                                       *avante-utils.info*
+
+    Parameters: ~
+        {msg}    (string|string[])
+        {opts?}  (LazyNotifyOpts)
+
+
+M.warn({msg}, {opts?})                                       *avante-utils.warn*
+
+    Parameters: ~
+        {msg}    (string|string[])
+        {opts?}  (LazyNotifyOpts)
+
+
+M.debug({...})                                              *avante-utils.debug*
+    @generic T
+
+    Parameters: ~
+        {...}  (T)
+
+
+M.tbl_indexof({tbl}, {value})                         *avante-utils.tbl_indexof*
+    @generic T
+
+    Parameters: ~
+        {tbl}    (T[])
+        {value}  (T)
+
+    Returns: ~
+        (integer|nil)
+
+
+                                               *avante-utils.update_win_options*
+M.update_win_options({winid}, {opt_name}, {key}, {value})
+
+    Parameters: ~
+        {winid}     (integer)
+        {opt_name}  (string)
+        {key}       (string)
+        {value}     (string)
+
+
+M.get_win_options()                               *avante-utils.get_win_options*
+
+
+M.get_winid()                                           *avante-utils.get_winid*
+
+
+M.unlock_buf()                                         *avante-utils.unlock_buf*
+
+
+M.lock_buf()                                             *avante-utils.lock_buf*
+
+
+M.scroll_to_end({winnr?})                           *avante-utils.scroll_to_end*
+
+    Parameters: ~
+        {winnr?}  (number)
+
+    Returns: ~
+        (nil)
+
+
+M.buf_scroll_to_end({bufnr})                    *avante-utils.buf_scroll_to_end*
+
+    Parameters: ~
+        {bufnr}  (nil|integer)
+
+    Returns: ~
+        (nil)
+
+
+M.buf_list_wins({bufnr})                            *avante-utils.buf_list_wins*
+
+    Parameters: ~
+        {bufnr}  (nil|integer)
+
+    Returns: ~
+        (integer[])
+
+
+M.mark_as_sidebar_buffer()                 *avante-utils.mark_as_sidebar_buffer*
+
+
+M.is_sidebar_buffer()                           *avante-utils.is_sidebar_buffer*
+
+
+M.trim_spaces()                                       *avante-utils.trim_spaces*
+
+
+M.remove_trailing_spaces({content})        *avante-utils.remove_trailing_spaces*
+    Remove trailing spaces from each line in a string
+
+    Parameters: ~
+        {content}  (string)  The content to process
+
+    Returns: ~
+        (string)  content with trailing spaces removed from each line
+
+
+M.fallback()                                             *avante-utils.fallback*
+
+
+M.url_join({...})                                        *avante-utils.url_join*
+    Join URL parts together, handling slashes correctly
+
+    Parameters: ~
+        {...}  (string)  URL parts to join
+
+    Returns: ~
+        (string)  URL
+
+
+M.is_type({v})                                            *avante-utils.is_type*
+
+    Parameters: ~
+        {v}  (any)
+
+    Returns: ~
+        (boolean)
+
+
+M.get_indentation({text})                         *avante-utils.get_indentation*
+
+    Parameters: ~
+        {text}  (string)
+
+    Returns: ~
+        (string)
+
+
+M.trim_space()                                         *avante-utils.trim_space*
+
+
+M.trim_escapes({text})                               *avante-utils.trim_escapes*
+    @generic T: string|nil
+
+    Parameters: ~
+        {text}  (T)
+
+    Returns: ~
+        (T)
+
+
+                                                   *avante-utils.try_find_match*
+M.try_find_match({original_lines}, {target_lines}, {compare_fn})
+
+    Parameters: ~
+        {original_lines}  (string[])
+        {target_lines}    (string[])
+        {compare_fn}      (fun(line_a:string,line_b:string):boolean)
+
+    Returns: ~
+        (integer|nil)  start_line
+        (integer|nil)  end_line
+
+
+M.fuzzy_match({original_lines}, {target_lines})       *avante-utils.fuzzy_match*
+
+    Parameters: ~
+        {original_lines}  (string[])
+        {target_lines}    (string[])
+
+    Returns: ~
+        (integer|nil)  start_line
+        (integer|nil)  end_line
+
+
+M.relative_path()                                   *avante-utils.relative_path*
+
+
+M.get_doc()                                               *avante-utils.get_doc*
+
+
+                                             *avante-utils.prepend_line_numbers*
+M.prepend_line_numbers({lines}, {start_line?})
+    Prepends line numbers to each line in a list of strings.
+
+    Parameters: ~
+        {lines}        (string[])  The lines of content to prepend line numbers to.
+        {start_line?}  (integer)   The starting line number. Defaults to 1.
+
+    Returns: ~
+        (string[])  new list of strings with line numbers prepended.
+
+
+M.trim_line_numbers({content})                  *avante-utils.trim_line_numbers*
+    Iterates through a list of strings and removes prefixes in form of "L<number>: " from them
+
+    Parameters: ~
+        {content}  (string[])
+
+    Returns: ~
+        (string[])
+
+
+M.debounce({delay})                                      *avante-utils.debounce*
+
+    Parameters: ~
+        {delay}  (integer)  delay in milliseconds
+                            @return fun(...): uv.uv_timer_t debounced function
+
+
+M.throttle({delay})                                      *avante-utils.throttle*
+
+    Parameters: ~
+        {delay}  (integer)  delay in milliseconds
+                            @return fun(...): nil throttled function
+
+
+M.winline()                                               *avante-utils.winline*
+
+
+M.get_project_root()                             *avante-utils.get_project_root*
+
+
+M.is_same_file_ext()                             *avante-utils.is_same_file_ext*
+
+
+                                             *avante-utils.get_recent_filepaths*
+M.get_recent_filepaths({limit?}, {filenames?}, {same_file_ext?})
+
+    Parameters: ~
+        {limit?}          (integer)
+        {filenames?}      (string[])
+        {same_file_ext?}  (boolean)
+
+    Returns: ~
+        (string[])
+
+
+M.parse_gitignore({gitignore_path})               *avante-utils.parse_gitignore*
+
+    Parameters: ~
+        {gitignore_path}  (string)
+
+    Returns: ~
+        (string[])  ignore_patterns
+        (string[])  negate_patterns
+
+
+                                                       *avante-utils.is_ignored*
+M.is_ignored({file}, {ignore_patterns}, {negate_patterns})
+
+    Parameters: ~
+        {file}             (string)
+        {ignore_patterns}  (string[])
+        {negate_patterns}  (string[])
+
+    Returns: ~
+        (boolean)
+
+
+M.scan_directory({options})                        *avante-utils.scan_directory*
+
+    Parameters: ~
+        {options}  ({directory:string,add_dirs?:boolean,max_depth?:integer})
+
+    Returns: ~
+        (string[])
+
+
+M.is_first_letter_uppercase()           *avante-utils.is_first_letter_uppercase*
+
+
+M.extract_mentions({content})                    *avante-utils.extract_mentions*
+
+    Parameters: ~
+        {content}  (string)
+
+    Returns: ~
+        ({new_content:string,enable_project_context:boolean,enable_diagnostics:boolean})
+
+
+M.get_mentions()                                     *avante-utils.get_mentions*
+
+    Returns: ~
+        (AvanteMention[])
+
+
+M.get_chat_mentions()                           *avante-utils.get_chat_mentions*
+
+    Returns: ~
+        (AvanteMention[])
+
+
+M.get_shortcuts()                                   *avante-utils.get_shortcuts*
+
+    Returns: ~
+        (AvanteShortcut[])
+
+
+M.extract_shortcuts({content})                  *avante-utils.extract_shortcuts*
+
+    Parameters: ~
+        {content}  (string)
+
+    Returns: ~
+        (string)   new_content
+        (boolean)  has_shortcuts
+
+
+M.open_buffer({path}, {set_current_buf?})             *avante-utils.open_buffer*
+
+    Parameters: ~
+        {path}              (string)
+        {set_current_buf?}  (boolean)
+
+    Returns: ~
+        (integer)  bufnr
+
+
+                                            *avante-utils.update_buffer_content*
+M.update_buffer_content({bufnr}, {new_lines})
+     Update the buffer content more efficiently by only updating the changed lines
+
+    Parameters: ~
+        {bufnr}      (integer)
+        {new_lines}  (string[])
+
+
+                                              *avante-utils.update_buffer_lines*
+M.update_buffer_lines({ns_id}, {bufnr}, {old_lines}, {new_lines}, {skip_line_count?})
+
+    Parameters: ~
+        {ns_id}             (number)
+        {bufnr}             (integer)
+        {old_lines}         (avante.ui.Line[])
+        {new_lines}         (avante.ui.Line[])
+        {skip_line_count?}  (integer)
+
+
+M.uniform_path()                                     *avante-utils.uniform_path*
+
+
+M.trim_think_content({content})                *avante-utils.trim_think_content*
+    Removes <think> tags, returning only text between them
+
+    Parameters: ~
+        {content}  (string)
+
+    Returns: ~
+        (string)
+
+
+M.get_filetype()                                     *avante-utils.get_filetype*
+
+
+                                       *avante-utils.read_file_from_buf_or_disk*
+M.read_file_from_buf_or_disk({filepath})
+
+    Parameters: ~
+        {filepath}  (string)
+
+    Returns: ~
+        (string[]|nil)  lines
+        (string|nil)    error
+        (string|nil)    errname
+
+
+M.is_text({str}, {allow_truncated?})                      *avante-utils.is_text*
+    Whether `str` is valid UTF-8 text without NUL bytes.
+    Strings failing this cannot be sent to the prompt templates or to providers as text.
+
+    Parameters: ~
+        {str}               (string)
+        {allow_truncated?}  (boolean)  accept a multi-byte sequence cut off at the end, for prefixes of larger content
+
+    Returns: ~
+        (boolean)
+
+
+avante.FileKind                                                *avante.FileKind*
+
+    Type: ~
+        
+
+
+M.file_kind({filepath})                                 *avante-utils.file_kind*
+    Classify the file at `filepath` from its first bytes.
+    Images are those every image-taking provider reads: PNG, JPEG, GIF and WebP.
+    Returns "text" when the file cannot be read, so callers report the read error themselves.
+
+    Parameters: ~
+        {filepath}  (string)  absolute path
+
+    Returns: ~
+        (avante.FileKind)
+
+
+M.icons_enabled()                                   *avante-utils.icons_enabled*
+    Check if an icon plugin is installed
+
+    Returns: ~
+        (boolean)
+
+
+M.icon({string_with_icon}, {utf8_fallback})                  *avante-utils.icon*
+    Display an string with icon, if an icon plugin is available.
+    Dev icons are an optional install for avante, this function prevents ugly chars
+    being displayed by displaying fallback options or nothing at all.
+
+    Parameters: ~
+        {string_with_icon}  (string)
+        {utf8_fallback}     (string|nil)
+
+    Returns: ~
+        (string)
+
+
+M.utc_now()                                               *avante-utils.utc_now*
+
+
+M.datetime_diff({dt1}, {dt2})                       *avante-utils.datetime_diff*
+
+    Parameters: ~
+        {dt1}  (string)
+        {dt2}  (string)
+
+    Returns: ~
+        (integer)  delta_seconds
+
+
+M.parse_iso8601_date({iso_str})                *avante-utils.parse_iso8601_date*
+
+    Parameters: ~
+        {iso_str}  (string)
+
+    Returns: ~
+        (string|nil)
+        (string|nil)  error
+
+
+M.random_string()                                   *avante-utils.random_string*
+
+
+M.is_left_adjacent({win_a}, {win_b})             *avante-utils.is_left_adjacent*
+
+    Parameters: ~
+        {win_a}  (integer)
+        {win_b}  (integer)
+
+    Returns: ~
+        (boolean)
+
+
+M.is_top_adjacent({win_a}, {win_b})               *avante-utils.is_top_adjacent*
+
+    Parameters: ~
+        {win_a}  (integer)
+        {win_b}  (integer)
+
+    Returns: ~
+        (boolean)
+
+
+M.should_hidden_border()                     *avante-utils.should_hidden_border*
+
+
+avante.JSONSchema                                            *avante.JSONSchema*
+
+    Fields: ~
+        {type}          (string)
+        {description?}  (string)
+        {properties?}   (table<string,avante.JSONSchema>)
+        {required?}     (string[])
+        {items?}        (avante.JSONSchema)
+        {enum?}         (string[])
+        {default?}      (string|integer|boolean|table)
+
+
+                             *avante-utils.llm_tool_param_fields_to_json_schema*
+M.llm_tool_param_fields_to_json_schema({fields})
+
+    Parameters: ~
+        {fields}  (AvanteLLMToolParamField[])
+
+    Returns: ~
+        (table<string,avante.JSONSchema>)  properties
+        (string[])                         required
+
+
+M.get_commands({sidebar?})                           *avante-utils.get_commands*
+    Return available "/commands"
+
+    Parameters: ~
+        {sidebar?}  (avante.Sidebar)
+
+    Returns: ~
+        (AvanteSlashCommand[])
+
+
+M.get_timestamp()                                   *avante-utils.get_timestamp*
+
+
+M.uuid()                                                     *avante-utils.uuid*
+
+
+M.generate_call_tool_id()                   *avante-utils.generate_call_tool_id*
+
+
+M.parse_args({fargs}, {options?})                      *avante-utils.parse_args*
+    Parse command arguments (fargs) into a structured format
+
+    Parameters: ~
+        {fargs}     (string[])                                             Command arguments
+        {options?}  ({collect_remaining?:boolean,boolean_keys?:string[]})  Options for parsing
+
+    Returns: ~
+        (table)       Key-value pairs from arguments
+        (string|nil)  Concatenated remaining arguments (if collect_remaining is true)
+
+
+M.is_edit_tool_use({tool_use})                   *avante-utils.is_edit_tool_use*
+
+    Parameters: ~
+        {tool_use}  (AvanteLLMToolUse)
+
+    Returns: ~
+        (boolean)
+
+
+M.count_lines({str})                                  *avante-utils.count_lines*
+    Counts number of strings in text, accounting for possibility of a trailing newline
+
+    Parameters: ~
+        {str}  (string|nil)
+
+    Returns: ~
+        (integer)
+
+
+M.tbl_override()                                     *avante-utils.tbl_override*
+
+
+M.call_once()                                           *avante-utils.call_once*
+
+
+M.fix_diff({diff})                                       *avante-utils.fix_diff*
+     Normalize diff markers and restore missing SEARCH headers in model-generated edits.
+
+    Parameters: ~
+        {diff}  (string)
+
+    Returns: ~
+        (string)
+
+
+M.get_unified_diff()                             *avante-utils.get_unified_diff*
+
+
+M.is_floating_window()                         *avante-utils.is_floating_window*
+
+
+==============================================================================
+Curl wrapper                                                 *avante-utils-curl*
+
+
+ HTTP GET/POST requests using curl. URLs, headers, auth and proxies are passed
+ as command-line arguments. The request body is sent through stdin.
+ Requests do not follow redirects or load the default curl config.
+ Requests time out after 30 seconds unless opts.timeout overrides the limit.
+ Async processes still running one second after timeout are killed.
+ URLs, header names and values, auth and proxies must not contain NUL, CR or LF.
+ Response bodies are returned unchanged.
+
+
+avante.utils.curl.Response                          *avante.utils.curl.Response*
+
+    Fields: ~
+        {status}  (integer)
+        {body}    (string)
+        {exit}    (integer)
+
+
+avante.utils.curl.Error                                *avante.utils.curl.Error*
+
+    Fields: ~
+        {message}  (string)
+        {stderr}   (string)
+        {exit}     (integer)
+
+
+avante.utils.curl.Options                            *avante.utils.curl.Options*
+
+    Fields: ~
+        {headers?}   (table<string,string>)
+        {body?}      (string)
+        {auth?}      (string)
+        {timeout?}   (integer)                                   Timeout in milliseconds (default: 30000)
+        {proxy?}     (string)
+        {insecure?}  (boolean)
+        {callback?}  (fun(response:avante.utils.curl.Response))
+        {on_error?}  (fun(err:avante.utils.curl.Error))
+
+
+M.get({url}, {opts?})                                    *avante-utils-curl.get*
+
+    Parameters: ~
+        {url}    (string)
+        {opts?}  (avante.utils.curl.Options)
+
+    Returns: ~
+        (avante.utils.curl.Response|vim.SystemObj)
+
+
+M.post({url}, {opts?})                                  *avante-utils-curl.post*
+
+    Parameters: ~
+        {url}    (string)
+        {opts?}  (avante.utils.curl.Options)
+
+    Returns: ~
+        (avante.utils.curl.Response|vim.SystemObj)
+
+
+==============================================================================
+Agent Client Protocol support                                       *avante-acp*
+
+
+Avante supports the Agent Client Protocol (ACP) through the official Rust SDK.
+ACP standardizes communication between editors and AI agents for sessions,
+streamed responses, and tool calls. See
+https://agentclientprotocol.com/overview/introduction.
+
+The native Rust module handles protocol messages and agent process lifecycle;
+this Lua client handles UI, history, permission, and buffer integration.
+
+ACP history is persisted by the agent. Avante saves only acp_provider,
+acp_session_id and acp_session_cwd in numbered history files. The shared metadata.json
+points to the latest history file for both
+LLM and ACP providers. Local ACP prompt logging is skipped. Opening the
+sidebar restores that session with session/load.
+If it no longer exists,
+Avante clears the ID and starts fresh without a notification or picker.
+Use :Avante resume or :Avante acp sessions to fetch the project's session/list
+and choose a conversation, or :AvanteAsk new_chat=true to start a fresh one.
+Without a saved ID, Avante starts fresh. Other loading errors preserve the ID.
+Existing local history files are retained but are not used for ACP; other
+providers still use them.
+
+avante.acp.EnvVariable                                  *avante.acp.EnvVariable*
+
+    Fields: ~
+        {name}   (string)
+        {value}  (string)
+
+
+avante.acp.McpServer                                      *avante.acp.McpServer*
+
+    Fields: ~
+        {type?}  ()
+
+
+avante.acp.PermissionOption                        *avante.acp.PermissionOption*
+
+    Fields: ~
+        {optionId}  (string)
+        {name}      (string)
+        {kind}      ()
+
+
+avante.acp.ToolCall                                        *avante.acp.ToolCall*
+
+    Fields: ~
+        {toolCallId}  (string)
+        {title}       (string)
+        {kind}        (string)
+        {status}      (string)
+        {content?}    (table[])
+        {locations?}  (table[])
+        {rawInput?}   (table)
+        {rawOutput?}  (table)
+
+
+avante.acp.ToolCallUpdate                            *avante.acp.ToolCallUpdate*
+
+    Fields: ~
+        {sessionUpdate}  ()
+
+
+avante.acp.ConfigOptionValue                      *avante.acp.ConfigOptionValue*
+
+    Fields: ~
+        {value}         (string)
+        {name}          (string)
+        {description?}  (string)
+
+
+avante.acp.ConfigOption                                *avante.acp.ConfigOption*
+
+    Fields: ~
+        {id}            (string)
+        {name}          (string)
+        {description?}  (string)
+        {category?}     (string)
+        {type}          (string)
+        {currentValue}  (string|boolean)
+        {options?}      (avante.acp.ConfigOptionValue[])
+
+
+avante.acp.ACPError                                        *avante.acp.ACPError*
+
+    Fields: ~
+        {kind}  ()
+
+
+avante.acp.SessionId                                      *avante.acp.SessionId*
+    Unique session identifier assigned by the ACP agent. Its format is agent-specific.
+    See https://agentclientprotocol.com/protocol/v1/session-setup#session-id.
+
+    Type: ~
+        string
+
+
+avante.acp.SessionInfo                                  *avante.acp.SessionInfo*
+
+    Fields: ~
+        {sessionId}   (avante.acp.SessionId)
+        {cwd}         (string)
+        {title?}      (string)
+        {updatedAt?}  (string)
+
+
+avante.acp.LoadSessionOpts                          *avante.acp.LoadSessionOpts*
+
+    Fields: ~
+        {on_replay?}               (fun(update:table):boolean)
+        {additional_directories?}  (string[])
+
+
+avante.acp.PromptUsage                                  *avante.acp.PromptUsage*
+
+    Fields: ~
+        {inputTokens?}        (number)
+        {outputTokens?}       (number)
+        {totalTokens?}        (number)
+        {cachedReadTokens?}   (number)
+        {cachedWriteTokens?}  (number)
+        {thoughtTokens?}      (number)
+
+
+avante.acp.PromptResult                                *avante.acp.PromptResult*
+
+    Fields: ~
+        {stopReason}  ()
+
+
+avante.acp.OperationCallback                      *avante.acp.OperationCallback*
+
+    Type: ~
+        fun(result:table|nil,err:avante.acp.ACPError|nil)
+
+
+avante.acp.SessionCallback                          *avante.acp.SessionCallback*
+
+    Type: ~
+        fun(session_id:string|nil,err:avante.acp.ACPError|nil)
+
+
+avante.acp.ErrorCallback                              *avante.acp.ErrorCallback*
+
+    Type: ~
+        fun(err:avante.acp.ACPError|nil)
+
+
+avante.acp.ListSessionsCallback                *avante.acp.ListSessionsCallback*
+
+    Type: ~
+        fun(sessions:avante.acp.SessionInfo[],err:avante.acp.ACPError|nil)
+
+
+avante.acp.ConfigCallback                            *avante.acp.ConfigCallback*
+
+    Type: ~
+        fun(options:avante.acp.ConfigOption[]|nil,err:avante.acp.ACPError|nil)
+
+
+avante.acp.PromptCallback                            *avante.acp.PromptCallback*
+
+    Type: ~
+        fun(result:avante.acp.PromptResult|nil,err:avante.acp.ACPError|nil)
+
+
+ACPHandlers                                                        *ACPHandlers*
+
+    Fields: ~
+        {on_session_update?}      (fun(update:table))
+        {on_config_change?}       (fun())
+        {on_request_permission?}  (fun(tool_call:avante.acp.ToolCall,options:avante.acp.PermissionOption[],callback:fun(option_id:string|nil)))
+        {on_read_file?}           (fun(path:string,line:integer|nil,limit:integer|nil,callback:fun(content:string),error_callback:fun(message:string,kind?:string)))
+        {on_write_file?}          (fun(path:string,content:string,callback:fun(error_message?:string)))
+        {on_error?}               (fun(error:avante.acp.ACPError))
+        {on_state_change?}        (fun(state:string))
+
+
+avante.acp.ClientConfig : AvanteACPProvider            *avante.acp.ClientConfig*
+
+    Fields: ~
+        {handlers?}  (ACPHandlers)
+
+
+avante.acp.ACPClient                                      *avante.acp.ACPClient*
+
+    Fields: ~
+        {config}            (avante.acp.ClientConfig)
+        {connection_state}  ()
+
+
+ACPClient:new({config})                                         *avante-acp:new*
+
+    Parameters: ~
+        {config}  (avante.acp.ClientConfig)
+
+    Returns: ~
+        (avante.acp.ACPClient)
+
+
+                                             *avante-acp.is_same_process_config*
+ACPClient.is_same_process_config({left?}, {right?})
+
+    Parameters: ~
+        {left?}   (AvanteACPProvider)
+        {right?}  (AvanteACPProvider)
+
+    Returns: ~
+        (boolean)
+
+
+ACPClient._slice_lines({lines}, {line?}, {limit?})     *avante-acp._slice_lines*
+
+    Parameters: ~
+        {lines}   (string[])
+        {line?}   (integer)
+        {limit?}  (integer)
+
+    Returns: ~
+        (string[])
+
+
+ACPClient:_start_polling()                           *avante-acp:_start_polling*
+
+
+ACPClient:_poll_events()                               *avante-acp:_poll_events*
+
+
+ACPClient:_stop_polling()                             *avante-acp:_stop_polling*
+
+
+ACPClient:_handle_event()                             *avante-acp:_handle_event*
+
+
+ACPClient:connect({callback?})                              *avante-acp:connect*
+    Start the ACP client.
+
+    Parameters: ~
+        {callback?}  (fun(err:avante.acp.ACPError|nil))
+
+
+ACPClient:stop({callback?})                                    *avante-acp:stop*
+    Stop the client after closing every active session advertised by this connection.
+
+    Parameters: ~
+        {callback?}  (fun(err:avante.acp.ACPError|nil))
+
+
+ACPClient:force_stop()                                   *avante-acp:force_stop*
+
+
+                                                     *avante-acp:create_session*
+ACPClient:create_session({cwd}, {mcp_servers}, {callback}, {additional_directories?})
+
+    Parameters: ~
+        {cwd}                      (string)
+        {mcp_servers}              (avante.acp.McpServer[]|nil)
+        {callback}                 (avante.acp.SessionCallback)
+        {additional_directories?}  (string[])
+
+
+                                                       *avante-acp:load_session*
+ACPClient:load_session({session_id}, {cwd}, {mcp_servers}, {callback}, {opts?})
+
+    Parameters: ~
+        {session_id}   (string)
+        {cwd}          (string)
+        {mcp_servers}  (avante.acp.McpServer[]|nil)
+        {callback}     (avante.acp.OperationCallback)
+        {opts?}        (avante.acp.LoadSessionOpts)
+
+
+                                                     *avante-acp:resume_session*
+ACPClient:resume_session({session_id}, {cwd}, {mcp_servers}, {callback}, {additional_directories?})
+
+    Parameters: ~
+        {session_id}               (string)
+        {cwd}                      (string)
+        {mcp_servers}              (avante.acp.McpServer[]|nil)
+        {callback}                 (avante.acp.OperationCallback)
+        {additional_directories?}  (string[])
+
+
+ACPClient:close_session({session_id}, {callback?})    *avante-acp:close_session*
+
+    Parameters: ~
+        {session_id}  (string)
+        {callback?}   (avante.acp.ErrorCallback)
+
+
+ACPClient:delete_session({session_id}, {callback?})  *avante-acp:delete_session*
+
+    Parameters: ~
+        {session_id}  (string)
+        {callback?}   (avante.acp.ErrorCallback)
+
+
+ACPClient:supports_load_session()             *avante-acp:supports_load_session*
+    Whether the agent supports session/load.
+
+    Returns: ~
+        (boolean)
+
+
+ACPClient:supports_list_sessions()           *avante-acp:supports_list_sessions*
+    Whether the agent supports session/list.
+
+    Returns: ~
+        (boolean)
+
+
+ACPClient:list_all_sessions({cwd}, {callback})    *avante-acp:list_all_sessions*
+
+    Parameters: ~
+        {cwd}       (string)
+        {callback}  (avante.acp.ListSessionsCallback)
+
+
+                                                 *avante-acp:set_session_option*
+ACPClient:set_session_option({session_id}, {config_id}, {value}, {callback?})
+
+    Parameters: ~
+        {session_id}  (string)
+        {config_id}   (string)
+        {value}       (string|boolean)
+        {callback?}   (avante.acp.ConfigCallback)
+
+
+                                                        *avante-acp:send_prompt*
+ACPClient:send_prompt({session_id}, {prompt}, {callback})
+
+    Parameters: ~
+        {session_id}  (string)
+        {prompt}      (table[])
+        {callback}    (avante.acp.PromptCallback)
+
+
+ACPClient:cancel_session({session_id})               *avante-acp:cancel_session*
+
+    Parameters: ~
+        {session_id}  (string)
+
+
+ACPClient:is_ready()                                       *avante-acp:is_ready*
+    Whether the client can accept a new operation.
+
+    Returns: ~
+        (boolean)
+
+
+==============================================================================
+Model providers                                               *avante-providers*
+
+ Avante ships with default providers and supports custom providers.
+
+ Common provider names include:
+
+ - `claude`
+ - `openai`
+ - `azure`
+ - `gemini`
+ - `vertex`
+ - `cohere`
+ - `copilot`
+ - `bedrock`
+ - `ollama`
+ - `mistral`
+ - ...
+ Please refer to the provider's help section under the tag avante-providers-NAME
+
+ Custom providers ~
+
+ Custom providers inherit another provider's configuration and implementation:
+>lua
+   require("avante").setup({
+     provider = "openai_high",
+     providers = {
+       openai_medium = {
+         __inherited_from = "openai",
+         extra_request_body = { reasoning_effort = "medium" },
+       },
+
+       openai_high = {
+         __inherited_from = "openai_medium",
+         model = "gpt-6.1-sol",
+         extra_request_body = { reasoning_effort = "high" },
+       },
+
+       chatgpt_high = {
+         __inherited_from = "openai_high",
+         auth_type = "subscription",
+       },
+     },
+   })
+<
+
+ Set `OPENAI_API_KEY` in your environment.
+
+ Both API-key providers inherit the OpenAI endpoint, API key name and dialect,
+ using the OpenAI protocol. `openai_high` sets reasoning effort to `high`
+ while retaining the other request fields.
+
+ Inheritance rules:
+
+ - Child fields override the parent's fields; nested tables are deep-merged.
+ - Inheritance chains are resolved recursively and must end at a built-in
+   provider. Missing parents and circular inheritance raise errors.
+
+ OpenAI-compatible providers inherit shared defaults from `providers.openai`.
+ Built-in provider names retain their dialect throughout custom inheritance
+ chains; provider-specific fields override the shared defaults.
+
+ Authentication:
+
+ ChatGPT subscriptions require an explicit `auth_type = "subscription"` on
+ each child provider. Set `provider = "chatgpt_high"` in the configuration above to
+ use the subscription configuration.
+
+ Run `:Avante chatgpt login` before the first subscription request.
+ The subscription provider does not require an OpenAI API key.
+ See |avante-providers-openai| for subscription setup.
+
+avante.Providers                                              *avante.Providers*
+
+    Fields: ~
+        {string}   (AvanteProviderFunctor)
+        {azure}    (AvanteProviderFunctor)
+        {bedrock}  (AvanteBedrockProviderFunctor)
+        {claude}   (AvanteClaudeProviderFunctor)
+        {cohere}   (AvanteProviderFunctor)
+        {copilot}  (AvanteProviderFunctor)
+        {gemini}   (AvanteProviderFunctor)
+        {mistral}  (AvanteProviderFunctor)
+        {ollama}   (AvanteProviderFunctor)
+        {openai}   (AvanteProviderFunctor)
+
+
+EnvironmentHandler                                          *EnvironmentHandler*
+
+
+M.check()                                               *avante-providers.check*
+
+
+M.setup()                                               *avante-providers.setup*
+
+
+M.refresh({provider_name})                            *avante-providers.refresh*
+
+    Parameters: ~
+        {provider_name}  (avante.ProviderName)
+
+
+M.parse_config({opts})                           *avante-providers.parse_config*
+
+    Parameters: ~
+        {opts}  (AvanteProvider|AvanteSupportedProvider|AvanteProviderFunctor|AvanteBedrockProviderFunctor)
+
+    Returns: ~
+        (AvanteDefaultBaseProvider)  provider_opts
+        (table<string,any>)          request_body
+
+
+                                     *avante-providers.resolve_use_response_api*
+M.resolve_use_response_api({provider_conf}, {ctx?})
+
+    Parameters: ~
+        {provider_conf}  (AvanteDefaultBaseProvider|nil)
+        {ctx?}           (AvantePromptOptions)
+
+    Returns: ~
+        (boolean)
+
+
+                                            *avante-providers.resolve_api_route*
+M.resolve_api_route({provider_conf}, {ctx?}, {protocol?})
+
+    Parameters: ~
+        {provider_conf}  (AvanteDefaultBaseProvider|nil)
+        {ctx?}           (AvantePromptOptions)
+        {protocol?}      (AvanteNativeLLMProtocol)        @return "chat" | "responses" | nil
+
+
+M.get_config({provider_name})                      *avante-providers.get_config*
+
+    Parameters: ~
+        {provider_name}  (avante.ProviderName)
+
+    Returns: ~
+        (AvanteSupportedProvider)
+
+
+                                *avante-providers.get_auto_suggestions_provider*
+M.get_auto_suggestions_provider()
+
+    Returns: ~
+        (AvanteProviderFunctor|AvanteBedrockProviderFunctor|nil)
+
+
+M.get_memory_summary_provider()   *avante-providers.get_memory_summary_provider*
+
+    Returns: ~
+        (AvanteProviderFunctor|AvanteBedrockProviderFunctor)
+
+
+==============================================================================
+Bedrock provider                                      *avante-providers-bedrock*
+
+Bedrock can use `BEDROCK_KEYS` or the AWS default credentials chain:
+<
+   export BEDROCK_KEYS=aws_access_key_id,aws_secret_access_key,aws_region[,aws_session_token]
+>
+
+ The `aws_session_token` is optional and only needed for temporary AWS
+ credentials. If `BEDROCK_KEYS` is not set, Bedrock falls back to the AWS
+ default credentials chain (env vars, `~/.aws/credentials`, IAM role, SSO,
+ etc.), in which case set `aws_region` and optionally `aws_profile` in the
+ bedrock provider config.
+
+ Or a Bedrock API key / bearer token: export `AWS_BEARER_TOKEN_BEDROCK`
+ (or set `BEDROCK_KEYS` to the token value without any commas). In this
+ mode `aws_region` must be set in the bedrock provider config, e.g.:
+<
+   export AWS_BEARER_TOKEN_BEDROCK=your-bedrock-api-key
+   require("avante").setup({
+     providers = {
+       bedrock = {
+         model = "us.anthropic.claude-sonnet-4-6",
+         aws_region = "us-east-1",
+       },
+     },
+   })
+>
+See https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html.
+
+AvanteBedrockProviderFunctor                      *AvanteBedrockProviderFunctor*
+
+
+M.is_env_set()                             *avante-providers-bedrock.is_env_set*
+
+
+==============================================================================
+Anthropic provider                                     *avante-providers-claude*
+
+Set `providers.claude.auth_type = "subscription"` to use a Claude Pro or Max
+subscription on Linux or macOS. Rebuild the native libraries, then run
+`:Avante claude login`; use `:Avante claude logout` to remove the saved
+credentials. Omit `auth_type` or set it to `"api_key"` for API-key
+authentication.
+<
+   require("avante").setup({
+     provider = "claude",
+     providers = {
+       claude = {
+         auth_type = "subscription",
+         model = "claude-sonnet-5-5",
+       },
+     },
+   })
+>
+Login opens a browser and receives the OAuth callback on localhost. The normal
+cancel action stops a pending login. Credentials remain in
+`stdpath("data")/avante/claude-cloak/anthropic-oauth/` and refresh
+automatically; credentials from older Avante versions are not imported.
+
+Subscription requests use a fixed Anthropic HTTPS endpoint. Custom endpoints,
+headers, API keys, provider-level proxies and insecure TLS are unsupported.
+
+                             *avante-providers-claude:get_rate_limit_sleep_time*
+M:get_rate_limit_sleep_time({headers})
+
+    Parameters: ~
+        {headers}  (table<string,string>)
+
+    Returns: ~
+        (integer|nil)
+
+
+==============================================================================
+Ollama provider                                        *avante-providers-ollama*
+
+M.is_env_set()                              *avante-providers-ollama.is_env_set*
+    Ollama is disabled until users opt into checking or trusting their endpoint.
+
+
+M:list_models({timeout?})                  *avante-providers-ollama:list_models*
+
+    Parameters: ~
+        {timeout?}  (integer)
+
+    Returns: ~
+        (AvanteProviderModelList)
+
+
+M.check_endpoint_alive()          *avante-providers-ollama.check_endpoint_alive*
+
+
+==============================================================================
+GitHub Copilot subscriptions                               *avante-copilot-auth*
+
+Copilot defaults to `auth_type = "subscription"`; API-key authentication is
+unsupported. Set `provider = "copilot"`, rebuild the native libraries, and run
+`:Avante copilot login`. Avante displays a GitHub device-code URL and code, saves
+credentials privately in `stdpath("data")/avante/copilot/`, and resolves or
+refreshes the session before inference and account model listing. The normal
+cancel action stops pending authentication or requests.
+
+No copilot.lua or copilot.vim plugin is required. Existing plugin credentials
+and the old `avante/github-copilot.json` cache are not imported: sign in once
+with the new command. Missing credentials require an explicit login.
+
+`:Avante copilot logout` removes local credentials only. Revoke authorization
+separately in GitHub account settings when needed. Other clients' credentials
+remain untouched. Custom endpoints (including GHE authentication hosts), API
+keys, headers, provider-level proxies and insecure TLS are unsupported.
+
+M:list_models({timeout?})                      *avante-copilot-auth:list_models*
+
+    Parameters: ~
+        {timeout?}  (integer)
+
+    Returns: ~
+        (AvanteProviderModelList)
+
+
+==============================================================================
+OpenAI provider                                        *avante-providers-openai*
+
+Set `providers.openai.auth_type = "subscription"` to use ChatGPT
+subscription OAuth, then run `:Avante chatgpt login`. Omit `auth_type` or set
+it to `"api_key"` for API-key authentication. Avante uses a browser in a graphical
+session or a device code over SSH. `:Avante chatgpt logout` revokes and removes
+saved credentials; the normal cancel action stops a pending login.
+<
+   require("avante").setup({
+     provider = "openai",
+     providers = {
+       openai = {
+         auth_type = "subscription",
+         model = "gpt-6.1-sol",
+       },
+     },
+   })
+>
+
+Credentials remain in `stdpath("data")/avante/chatgpt/` and refresh automatically.
+Requests use the fixed ChatGPT Codex HTTPS endpoint and full conversation
+history. Custom endpoints, headers, API keys, provider-level proxies, insecure
+TLS and stored-response continuation are unsupported. Set `auth_type`
+explicitly on inherited subscription providers. The model picker lists a
+bundled catalog, which does not guarantee model access for your account.
+
+M:list_models({timeout?})                  *avante-providers-openai:list_models*
+    Asking remote provider to list available models
+
+    Parameters: ~
+        {timeout?}  (integer)  Timeout in milliseconds
+
+    Returns: ~
+        (AvanteProviderModelList)
+
+
+==============================================================================
+Converts html to markdown                                       *avante-html2md*
+
+ Loads the rust library html2md.so which is a glorified wrapper over
+ https://gitlab.com/Kanedias/html2md to convert simple html documents into markdown flavor.
+
+AvanteHtml2Md                                                    *AvanteHtml2Md*
+
+    Fields: ~
+        {fetch_md}  (fun(url:string):string)
+
+
+M._init_html2md_lib()                         *avante-html2md._init_html2md_lib*
+
+    Returns: ~
+        (AvanteHtml2Md|nil)
+
+
+M.setup()                                                 *avante-html2md.setup*
+
+
+M.fetch_md()                                           *avante-html2md.fetch_md*
+
+
+==============================================================================
+Prompt generation and history                                      *avante-path*
+
+avante.Path                                                        *avante.Path*
+
+    Fields: ~
+        {history_path}  (string)
+        {cache_path}    (string)
+        {data_path}     (string)
+
+
+P.list_projects()                                    *avante-path.list_projects*
+
+    Returns: ~
+        ({name:string,root:string,history_count:integer,directory:string}[])
+
+
+AvanteTemplates                                                *AvanteTemplates*
+
+    Fields: ~
+        {initialize}  (fun(cache_directory:string,project_directory:string):nil)   @brief Interface to the rust library that renders jinja prompts
+        {render}      (fun(template:string,context:AvanteTemplateOptions):string)
+
+
+P._init_templates_lib()                        *avante-path._init_templates_lib*
+    Load avante-templates rust library
+
+    Returns: ~
+        (AvanteTemplates|nil)
+
+
+P.setup()                                                    *avante-path.setup*
+     Create storage_path , cache / data folders
+
+
+P.available()                                            *avante-path.available*
+    Check if rust templating library was loaded
+
+    Returns: ~
+        (boolean)
+
+
+P.clear()                                                    *avante-path.clear*
+    Delete folders containing history
+
+
+vim:tw=78:ts=8:noet:ft=help:norl:

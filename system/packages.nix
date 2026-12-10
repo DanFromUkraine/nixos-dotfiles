@@ -58,6 +58,7 @@ let
     msitools
     wineWow64Packages.stable
     winetricks
+    kimi-code
   ];
 
   systemTools = with pkgs; [
@@ -75,6 +76,7 @@ let
     imagemagick
     scx-loader
     fzf
+    proton-vpn
   ];
 in
 {
