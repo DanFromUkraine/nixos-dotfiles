@@ -25,6 +25,7 @@
     sessionVariables = {
       ENGY_API_KEY = "$(cat ~/nixos-config/secrets/apis/engy)";
       KIMI_API_KEY = "$(cat ~/nixos-config/secrets/apis/kimi)";
+      EXA_API_KEY = "$(cat ~/nixos-config/secrets/apis/exa)";
       VOXTYPE_WHISPER_API_KEY = "$(cat ~/nixos-config/secrets/apis/whisper)";
     };
   };

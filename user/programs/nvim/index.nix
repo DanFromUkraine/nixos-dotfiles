@@ -18,7 +18,7 @@
     plugins = with pkgs.vimPlugins; [
       catppuccin-nvim
       lualine-nvim
-      bufferline-nvim
+      barbar-nvim
       neo-tree-nvim
       plenary-nvim
       nui-nvim

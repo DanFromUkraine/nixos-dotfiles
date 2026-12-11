@@ -1,8 +1,8 @@
 # Scout brief template
 
 The lead fills in every `<...>` in the Run, Subquestion, Source priorities, and
-Budget sections, then passes only the section below the line to one `general`
-subagent. Leave the placeholders inside the output-format block for the scout.
+Budget sections, then passes only the section below the line to one
+`SCOUT_AGENT` subagent. Leave the placeholders inside the output-format block for the scout.
 Do not shorten the brief to a one-line request.
 
 ---

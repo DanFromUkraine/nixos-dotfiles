@@ -13,7 +13,9 @@ require("multicursor-nvim").setup()
 require("mini.bracketed").setup()
 require("gitsigns").setup()
 
-require("bufferline").setup()
+vim.g.barbar_auto_setup = false
+require("barbar").setup()
+
 require("blink-cmp").setup()
 
 require("mini.basics").setup({

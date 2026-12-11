@@ -1,6 +1,6 @@
 # Verifier brief
 
-Use the section below the line for one fresh-context `general` subagent after
+Use the section below the line for one fresh-context `VERIFIER_AGENT` subagent after
 the lead has written `report.md`. Give the verifier file paths and the question,
 not the lead's conclusions or chat history.
 

@@ -1,56 +1,29 @@
--- hello
--- Global keymaps.
---
--- vim.keymap.set(mode, keys, action, opts):
---   * string action   -> keys to feed to Neovim (Ex commands need <cmd>...<CR>)
---   * function action -> run Lua
---
--- require(...) inside functions is intentional: lazy-loaded plugins may not
--- be available yet when this file runs.
-
 local map = vim.keymap.set
 
 -- LSP
-local function format_buffer()
-  local clients = vim.tbl_filter(function(client)
-    return client:supports_method("textDocument/formatting")
-  end, vim.lsp.get_clients({ bufnr = 0 }))
+map("n", "<leader>f", function() vim.lsp.buf.format({ async = true }) end, { desc = "Format buffer" })
 
-  if #clients == 0 then
-    vim.notify("No LSP client with formatting support", vim.log.levels.WARN)
-    return
-  end
-
-  vim.lsp.buf.format({
-    async = true,
-    filter = function(client)
-      return client:supports_method("textDocument/formatting")
-    end,
-  })
-end
-
-map("n", "<leader>f", format_buffer, { desc = "Format buffer" })
 map("n", "<leader>d", function() vim.diagnostic.open_float() end, { desc = "Line diagnostics" })
 
--- Buffers
-map("n", "<C-j>", "<cmd>bprevious<CR>", { desc = "Previous buffer" })
-map("n", "<C-k>", "<cmd>bnext<CR>", { desc = "Next buffer" })
-
--- Diagnostics
-map("n", "]d", function()
-  if vim.diagnostic.jump then
-    vim.diagnostic.jump({ count = 1, float = true })
-  else
-    vim.diagnostic.goto_next({ float = true })
-  end
-end, { desc = "Next diagnostic" })
-map("n", "[d", function()
-  if vim.diagnostic.jump then
-    vim.diagnostic.jump({ count = -1, float = true })
-  else
-    vim.diagnostic.goto_prev({ float = true })
-  end
-end, { desc = "Previous diagnostic" })
+-- Buffers (barbar)
+map("n", "<C-j>", "<cmd>BufferPrevious<CR>", { desc = "Barbar: Previous tab" })
+map("n", "<C-k>", "<cmd>BufferNext<CR>", { desc = "Barbar: Next tab" })
+map("n", "<A-Left>", "<cmd>BufferMovePrevious<CR>", { desc = "Barbar: Move tab left" })
+map("n", "<A-Right>", "<cmd>BufferMoveNext<CR>", { desc = "Barbar: Move tab right" })
+map("n", "<A-0>", "<cmd>BufferLast<CR>", { desc = "Barbar: Go to last tab" })
+for i = 1, 9 do
+  map("n", "<A-" .. i .. ">", "<cmd>BufferGoto " .. i .. "<CR>", { desc = "Barbar: Go to tab " .. i })
+end
+map("n", "<A-p>", "<cmd>BufferPin<CR>", { desc = "Barbar: Pin/unpin tab" })
+map("n", "<A-c>", "<cmd>BufferClose<CR>", { desc = "Barbar: Close tab" })
+map("n", "<A-r>", "<cmd>BufferRestore<CR>", { desc = "Barbar: Restore closed tab" })
+map("n", "<C-p>", "<cmd>BufferPick<CR>", { desc = "Barbar: Pick tab" })
+map("n", "<C-S-p>", "<cmd>BufferPickDelete<CR>", { desc = "Barbar: Pick tab to close" })
+map("n", "<leader>bb", "<cmd>BufferOrderByBufferNumber<CR>", { desc = "Barbar: Sort tabs by buffer number" })
+map("n", "<leader>bn", "<cmd>BufferOrderByName<CR>", { desc = "Barbar: Sort tabs by name" })
+map("n", "<leader>bd", "<cmd>BufferOrderByDirectory<CR>", { desc = "Barbar: Sort tabs by directory" })
+map("n", "<leader>bl", "<cmd>BufferOrderByLanguage<CR>", { desc = "Barbar: Sort tabs by language" })
+map("n", "<leader>bw", "<cmd>BufferOrderByWindowNumber<CR>", { desc = "Barbar: Sort tabs by window number" })
 
 -- Git hunks
 map("n", "]c", function() require("gitsigns").nav_hunk("next") end, { desc = "Next git hunk" })

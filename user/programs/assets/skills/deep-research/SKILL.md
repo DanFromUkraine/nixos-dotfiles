@@ -39,6 +39,21 @@ edit files under `/tmp/opencode/deep-research`, and access that path as an
 external directory. If the current agent denies any of these, stop and ask the
 user to switch to an agent with those permissions. Do not work around them.
 
+## Subagent roles
+
+The workflow uses two subagent roles. Choose them before launching scouts:
+
+- `SCOUT_AGENT` (default: `general`) — gathers evidence into `notes/`.
+- `VERIFIER_AGENT` (default: `general`) — audits the report with a fresh context.
+
+Respect an explicit user choice in the prompt ("scout: explore",
+"verifier: general"). Otherwise ask one short line for both roles, and fall
+back to the defaults if the user does not care. Do not silently switch roles.
+
+Both roles must be able to write inside `RUN_DIR`. If the chosen agent cannot
+write files or lacks web access, stop and ask the user to pick another agent.
+Do not fall back to `general` without telling the user.
+
 ## Run workspace
 
 Every new research run gets a unique ID and a directory:
@@ -130,7 +145,7 @@ search for the same thing.
 
 ### 2. Launch the scout round (lead)
 
-Launch 2-5 `general` subagents in batches of at most 3 concurrent. Issue each
+Launch 2-5 `SCOUT_AGENT` subagents in batches of at most 3 concurrent. Issue each
 batch's calls in the same turn so they run concurrently. Give each one the full
 brief from `references/scout.md`, filled in. A one-line "research X" brief is
 not enough: without an objective, output format, source guidance, and
@@ -178,7 +193,7 @@ Report rules:
 
 ### 4. Verify (one independent pass)
 
-Launch one fresh-context `general` subagent with `references/verifier.md`, filled
+Launch one fresh-context `VERIFIER_AGENT` subagent with `references/verifier.md`, filled
 in. Give it only the question and file paths, not the lead's conclusions. It
 reads `plan.md`, `report.md`, and `notes/`, then writes `verification.md`. It
 must not edit `report.md`.

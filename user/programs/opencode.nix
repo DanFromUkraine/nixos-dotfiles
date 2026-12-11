@@ -30,24 +30,14 @@
         };
       };
 
-      plugins = [
-        {
-          package = "@heretek-ai/opencode-searxng";
-          options = {
-            baseUrl = "http://127.0.0.1:2202";
-            categories = "general";
-            language = "all";
-            safesearch = 0;
-            maxResults = 8;
-            timeoutMs = 30000;
-          };
-        }
-      ];
-      websearch.provider = "searxng";
+      mcp.servers.exa = {
+        type = "remote";
+        url = "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa,web_search_advanced_exa&defaultSearchType=lite";
+        oauth = false;
+        headers."x-api-key" = "{env:EXA_API_KEY}";
+      };
     };
 
-    commands = {
-    };
   };
 
   xdg.configFile = {
