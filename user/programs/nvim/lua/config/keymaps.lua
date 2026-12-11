@@ -25,9 +25,8 @@ map("n", "<leader>bd", "<cmd>BufferOrderByDirectory<CR>", { desc = "Barbar: Sort
 map("n", "<leader>bl", "<cmd>BufferOrderByLanguage<CR>", { desc = "Barbar: Sort tabs by language" })
 map("n", "<leader>bw", "<cmd>BufferOrderByWindowNumber<CR>", { desc = "Barbar: Sort tabs by window number" })
 
--- Git hunks
-map("n", "]c", function() require("gitsigns").nav_hunk("next") end, { desc = "Next git hunk" })
-map("n", "[c", function() require("gitsigns").nav_hunk("prev") end, { desc = "Previous git hunk" })
+-- Diffview
+map("n", "<leader>dv", "<cmd>DiffviewToggle<CR>", { desc = "Diffview: Toggle" })
 
 -- Telescope
 map("n", "<leader>tf", function() require("telescope.builtin").find_files() end, { desc = "Telescope: find files" })

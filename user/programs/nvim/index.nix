@@ -35,7 +35,7 @@
       nvim-surround
       blink-cmp
       multicursor-nvim
-      gitsigns-nvim
+      diffview-plus-nvim
 
       nvim-treesitter.withAllGrammars
       nvim-lspconfig

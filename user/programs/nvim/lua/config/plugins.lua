@@ -11,7 +11,12 @@ require("nvim-surround").setup()
 require("neo-tree").setup({ filesystem = { use_libuv_file_watcher = true } })
 require("multicursor-nvim").setup()
 require("mini.bracketed").setup()
-require("gitsigns").setup()
+require("diffview").setup({
+    show_help_hints = false,
+    hide_merge_artifacts = true,
+    clean_up_buffers = true,
+    auto_close_on_empty = true,
+})
 
 vim.g.barbar_auto_setup = false
 require("barbar").setup()
