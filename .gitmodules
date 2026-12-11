@@ -1,0 +1,3 @@
+[submodule "submodules/cursor-shaders"]
+	path = submodules/cursor-shaders
+	url = git@github.com:sahaj-b/cursor-shaders.git
