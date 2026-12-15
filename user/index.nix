@@ -22,11 +22,16 @@
     username = "linkava";
     homeDirectory = "/home/linkava";
     stateVersion = "25.11";
+    sessionPath = [ "$HOME/.local/bin" ];
 
     sessionVariables = {
       ENGY_API_KEY = "$(cat ~/nixos-config/secrets/apis/engy)";
       KIMI_API_KEY = "$(cat ~/nixos-config/secrets/apis/kimi)";
       EXA_API_KEY = "$(cat ~/nixos-config/secrets/apis/exa)";
+      # Native Bedrock provider must use SigV4 from the AWS profile.
+      # AWS_BEARER_TOKEN_BEDROCK would force API-key auth, which the project SCP
+      # denies outside the selected region (us-east-1 included).
+      # AWS_BEARER_TOKEN_BEDROCK = "$(cat ~/nixos-config/secrets/apis/aws)";
       VOXTYPE_WHISPER_API_KEY = "$(cat ~/nixos-config/secrets/apis/whisper)";
     };
   };

@@ -30,7 +30,6 @@
 
   fonts.packages = with pkgs; [ nerd-fonts.victor-mono ];
   nixpkgs.overlays = [
-    inputs.kimi-code.overlays.default
   ];
 
   nix.settings = {

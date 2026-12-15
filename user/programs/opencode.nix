@@ -9,9 +9,22 @@
     settings = {
       "$schema" = "https://opencode.ai/config.json";
 
-      model = "engy/deepseek-v4.1-flash";
+      plugins = [
+        "@cortexkit/opencode-antigravity-auth@3.2.14"
+      ];
+
+      model = "opencode-go/deepseek-v4.1-flash";
+
+      instructions = [ "~/.config/opencode/aws-starter-rules.md" ];
 
       providers = {
+        amazon-bedrock = {
+          name = "Amazon Bedrock";
+          settings = {
+            region = "eu-north-1";
+            profile = "default";
+          };
+        };
         kimi = {
           name = "kimi";
           package = "@opencode/ai/providers/openai-compatible";
@@ -36,12 +49,25 @@
         oauth = false;
         headers."x-api-key" = "{env:EXA_API_KEY}";
       };
+
+      mcp.servers.aws-mcp = {
+        type = "local";
+        command = [
+          "/home/linkava/.local/bin/uvx"
+          "mcp-proxy-for-aws-cli@latest"
+          "https://aws-mcp.us-east-1.api.aws/mcp"
+          "--metadata"
+          "INSTALL_SOURCE=aws-cli"
+        ];
+        environment.AWS_MCP_PROXY_PROFILES = "default";
+      };
     };
 
   };
 
   xdg.configFile = {
     "opencode/AGENTS.md".source = ./assets/baseAgentsInstructions.md;
+    "opencode/aws-starter-rules.md".source = ./assets/aws-starter-rules.md;
     "opencode/skills/quick-research/SKILL.md".source = ./assets/skills/research/index.md;
     "opencode/skills/deep-research/SKILL.md".source = ./assets/skills/deep-research/SKILL.md;
     "opencode/skills/deep-research/references/evidence-card.md".source =

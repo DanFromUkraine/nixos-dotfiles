@@ -4,6 +4,10 @@
   autosuggestion.enable = true;
   syntaxHighlighting.enable = true;
 
+  envExtra = ''
+    export PATH="$HOME/.local/bin:$PATH"
+  '';
+
   shellAliases = {
     pec = "sudo scxctl switch --sched scx_lavd --mode powersave";
     pfa = "sudo scxctl switch --sched scx_flash --args=\"-s 500 -l 40000 -I 0 -m performance\"";

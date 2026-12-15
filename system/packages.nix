@@ -58,7 +58,6 @@ let
     msitools
     wineWow64Packages.stable
     winetricks
-    kimi-code
   ];
 
   systemTools = with pkgs; [

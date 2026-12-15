@@ -2,6 +2,7 @@
   description = "NixOS config flake";
 
   inputs = {
+    self.submodules = true;
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -21,11 +22,6 @@
 
     iets = {
       url = "github:numtide/iets";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    kimi-code = {
-      url = "github:noosxe/kimi-code";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
