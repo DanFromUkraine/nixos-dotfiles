@@ -58,6 +58,8 @@ let
     msitools
     wineWow64Packages.stable
     winetricks
+    antigravity-ide
+    antigravity-cli
   ];
 
   systemTools = with pkgs; [

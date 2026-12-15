@@ -9,10 +9,6 @@
     settings = {
       "$schema" = "https://opencode.ai/config.json";
 
-      plugins = [
-        "@cortexkit/opencode-antigravity-auth@3.2.14"
-      ];
-
       model = "opencode-go/deepseek-v4.1-flash";
 
       instructions = [ "~/.config/opencode/aws-starter-rules.md" ];
