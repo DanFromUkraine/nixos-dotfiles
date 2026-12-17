@@ -5,6 +5,11 @@ map("n", "<leader>f", function() vim.lsp.buf.format({ async = true }) end, { des
 
 map("n", "<leader>d", function() vim.diagnostic.open_float() end, { desc = "Line diagnostics" })
 
+-- Sidekick (OpenCode)
+map("n", "<leader>aa", function() require("sidekick.cli").toggle({ name = "opencode" }) end, { desc = "Sidekick: toggle OpenCode" })
+map("n", "<leader>af", function() require("sidekick.cli").send({ name = "opencode", msg = "{file}" }) end, { desc = "Sidekick: send file" })
+map("x", "<leader>as", function() require("sidekick.cli").send({ name = "opencode", msg = "{position}\n\n{selection}" }) end, { desc = "Sidekick: send selection" })
+
 -- Buffers (barbar)
 map("n", "<C-j>", "<cmd>BufferPrevious<CR>", { desc = "Barbar: Previous tab" })
 map("n", "<C-k>", "<cmd>BufferNext<CR>", { desc = "Barbar: Next tab" })
@@ -35,4 +40,3 @@ map("n", "<leader>tw", function() require("telescope.builtin").grep_string() end
 map("n", "<leader>tb", function() require("telescope.builtin").buffers() end, { desc = "Telescope: buffers" })
 map("n", "<leader>tr", function() require("telescope.builtin").resume() end, { desc = "Telescope: resume last picker" })
 map("n", "<leader>tt", function() require("telescope.builtin").builtin() end, { desc = "Telescope: pickers" })
-

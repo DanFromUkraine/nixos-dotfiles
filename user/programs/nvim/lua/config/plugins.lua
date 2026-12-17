@@ -4,7 +4,7 @@ vim.cmd.colorscheme("catppuccin")
 require("which-key").setup()
 require("telescope").setup()
 require("render-markdown").setup({
-    file_types = { "markdown", "markdown.Avante" },
+    file_types = { "markdown" },
     render = { diff = true }
 })
 require("nvim-surround").setup()
@@ -15,7 +15,7 @@ require("diffview").setup({
     show_help_hints = false,
     hide_merge_artifacts = true,
     clean_up_buffers = true,
-    auto_close_on_empty = true,
+    auto_close_on_empty = true
 })
 
 vim.g.barbar_auto_setup = false
@@ -30,24 +30,11 @@ require("mini.basics").setup({
 
 require("snacks").setup({
     input = { enabled = true },
-    picker = { enabled = true }
+    picker = { enabled = true },
+    terminal = { enable = true }
 })
 
-require("avante").setup({
-    provider = "opencode",
-    mode = "agentic",
-    behaviour = {
-        auto_set_keymaps = true,
-        auto_approve_tool_permissions = false,
-        auto_add_current_file = true
-    },
-    input = {
-        provider = "snacks"
-    },
-    selector = {
-        provider = "snacks"
-    },
-})
+require("sidekick").setup({ nes = { enabled = false } })
 
 require("lualine").setup({
     sections = {

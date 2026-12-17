@@ -25,8 +25,10 @@
     sessionPath = [ "$HOME/.local/bin" ];
 
     sessionVariables = {
+      OPENCODE_API_KEY = "$(cat ~/nixos-config/secrets/apis/opencode)";
       ENGY_API_KEY = "$(cat ~/nixos-config/secrets/apis/engy)";
       KIMI_API_KEY = "$(cat ~/nixos-config/secrets/apis/kimi)";
+      KIMI_CODE_GLOBAL_API_KEY = "$(cat ~/nixos-config/secrets/apis/kimi)";
       EXA_API_KEY = "$(cat ~/nixos-config/secrets/apis/exa)";
       # Native Bedrock provider must use SigV4 from the AWS profile.
       # AWS_BEARER_TOKEN_BEDROCK would force API-key auth, which the project SCP

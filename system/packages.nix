@@ -60,6 +60,7 @@ let
     winetricks
     antigravity-ide
     antigravity-cli
+    hunk
   ];
 
   systemTools = with pkgs; [

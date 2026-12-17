@@ -1,5 +1,4 @@
 {
-  config,
   ...
 }:
 {
@@ -11,6 +10,7 @@
 
       model = "opencode-go/deepseek-v4.1-flash";
 
+      plugins = [ "opencode-mem@3" ];
       instructions = [ "~/.config/opencode/aws-starter-rules.md" ];
 
       providers = {
@@ -45,23 +45,17 @@
         oauth = false;
         headers."x-api-key" = "{env:EXA_API_KEY}";
       };
-
-      mcp.servers.aws-mcp = {
-        type = "local";
-        command = [
-          "/home/linkava/.local/bin/uvx"
-          "mcp-proxy-for-aws-cli@latest"
-          "https://aws-mcp.us-east-1.api.aws/mcp"
-          "--metadata"
-          "INSTALL_SOURCE=aws-cli"
-        ];
-        environment.AWS_MCP_PROXY_PROFILES = "default";
-      };
     };
 
   };
 
   xdg.configFile = {
+    "opencode/opencode-mem.jsonc".text = builtins.toJSON {
+      autoCaptureEnabled = true;
+      opencodeProvider = "opencode-go";
+      opencodeModel = "deepseek-v4.1-flash";
+    };
+
     "opencode/AGENTS.md".source = ./assets/baseAgentsInstructions.md;
     "opencode/aws-starter-rules.md".source = ./assets/aws-starter-rules.md;
     "opencode/skills/quick-research/SKILL.md".source = ./assets/skills/research/index.md;

@@ -1,6 +1,5 @@
 {
   pkgs,
-  inputs,
   ...
 }:
 {
@@ -29,7 +28,8 @@
       mini-basics
       mini-bracketed
       render-markdown-nvim
-      (inputs.avante-nvim.packages.${pkgs.stdenv.hostPlatform.system}.avante-nvim)
+      # CLI-only mode does not need the bundled Copilot language server.
+      (sidekick-nvim.overrideAttrs { runtimeDeps = [ ]; })
       vim-illuminate
       vim-matchup
       nvim-surround
@@ -68,6 +68,7 @@
       arduino-language-server
 
       git
+      lsof
       markitdown
       emmylua-ls
       zstd
