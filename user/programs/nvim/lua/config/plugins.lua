@@ -67,13 +67,5 @@ require("obsidian").setup({
 })
 require("illuminate").configure({})
 
--- Treesitter highlighting for every buffer that has a parser.
-vim.api.nvim_create_autocmd("FileType", {
-    group = vim.api.nvim_create_augroup("user_treesitter", { clear = true }),
-    callback = function ()
-        pcall(vim.treesitter.start)
-    end
-})
-
 -- `:Nt` is the short alias for `:Neotree`, available once neo-tree loaded.
 vim.api.nvim_create_user_command("Nt", "Neotree <args>", { nargs = "*" })

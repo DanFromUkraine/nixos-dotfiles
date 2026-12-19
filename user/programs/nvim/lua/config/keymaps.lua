@@ -20,7 +20,7 @@ for i = 1, 9 do
   map("n", "<A-" .. i .. ">", "<cmd>BufferGoto " .. i .. "<CR>", { desc = "Barbar: Go to tab " .. i })
 end
 map("n", "<A-p>", "<cmd>BufferPin<CR>", { desc = "Barbar: Pin/unpin tab" })
-map("n", "<A-c>", "<cmd>BufferClose<CR>", { desc = "Barbar: Close tab" })
+map("n", "<A-c>", "<cmd>BufferClose!<CR>", { desc = "Barbar: Close tab" })
 map("n", "<A-r>", "<cmd>BufferRestore<CR>", { desc = "Barbar: Restore closed tab" })
 map("n", "<C-p>", "<cmd>BufferPick<CR>", { desc = "Barbar: Pick tab" })
 map("n", "<C-S-p>", "<cmd>BufferPickDelete<CR>", { desc = "Barbar: Pick tab to close" })
